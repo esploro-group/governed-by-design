@@ -16,6 +16,8 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{CJKutf8}  % Hangul in contributor names (scripts/credits.py emits \hangul{...})
+\newcommand{\hangul}[1]{\begin{CJK}{UTF8}{nanummj}#1\end{CJK}}
 \usepackage{microtype}
 
 % Graphics and colors
@@ -117,6 +119,48 @@
   fonttitle=\bfseries,
   breakable
 }
+
+% End-of-chapter exercises and the answers appendix. The files that use
+% these are generated from exercises/ by scripts/exercises.py: edit the
+% YAML and run `make exercises`, not the generated .tex.
+\definecolor{exerciseink}{HTML}{14324F}
+\definecolor{exercisegold}{HTML}{9C8340}
+
+\newtcolorbox{exercisebox}[1]{
+  colback=exerciseink!3,
+  colframe=exerciseink!85!black,
+  title={#1},
+  fonttitle=\bfseries,
+  before upper={\setlength{\parskip}{0.5\baselineskip}},
+  breakable
+}
+
+\newtcolorbox{labbox}[1]{
+  colback=exercisegold!6,
+  colframe=exercisegold!90!black,
+  title={#1},
+  fonttitle=\bfseries,
+  before upper={\setlength{\parskip}{0.5\baselineskip}},
+  breakable
+}
+
+% Level, time and type, under the title.
+\newcommand{\exercisemeta}[1]{{\small\itshape #1}\par}
+% A labelled line in a lab: companion code, command, goal.
+\newcommand{\exercisefield}[1]{\par\smallskip\noindent\textbf{#1:}}
+% References and a link to the hints and answer in the appendix.
+\newcommand{\exercisefoot}[2]{%
+  \par\smallskip\noindent{\footnotesize\emph{See:} #1.\hfill
+  \hyperref[#2]{Hints and answer: page~\pageref{#2}}}\par}
+\newcommand{\exercisecredit}[1]{\par\noindent{\footnotesize\emph{Contributed by} #1.}\par}
+% Answers appendix: paragraphs are spaced, not indented, as in the boxes.
+\newenvironment{exerciseanswers}{\par\setlength{\parindent}{0pt}\setlength{\parskip}{0.5\baselineskip}}{\par}
+% Answers appendix: heading for one exercise, with a link back to it.
+\newcommand{\exanswerhead}[3]{%
+  \par\bigskip\noindent\phantomsection\label{#2}%
+  {\large\bfseries #1}\par\nopagebreak
+  \noindent{\footnotesize\hyperref[#3]{Exercise on page~\pageref{#3}}}\par\nopagebreak\smallskip}
+\newcommand{\exanswerpart}[1]{\par\smallskip\noindent\textbf{#1}\par\nopagebreak}
 
 % Marks a tool published by Esploro Group in the tools appendix.
 \newcommand{\publishermark}{\textsuperscript{\textdagger}}

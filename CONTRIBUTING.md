@@ -67,6 +67,18 @@ The code is in `code/` (templates for *Governance & Risk* and runnable examples 
 
 Issues labelled `good first issue` are a good place to start.
 
+### Add or fix an exercise
+
+Every chapter ends with three to five exercises, and the *Implementation & Operations* chapters include labs that run against the companion code. They are kept in one YAML file per chapter, `exercises/<book>/<CHAPTER-ID>.yml` (for example `exercises/governance/GOV-4.yml`); the format is described in [exercises/README.md](exercises/README.md). The PDFs and the web reader are both generated from these files, so never edit the generated copies in `latex/<book>/exercises/` or `web/data/exercises.json`.
+
+To fix a wrong answer, add a hint or write a new exercise:
+
+1. Edit the chapter's YAML file. A new exercise takes the next free id for the chapter (`gov-4-ex6` after `gov-4-ex5`). Put every input the reader needs in the prompt, and check the answer against the current chapter text and the primary source.
+2. For a lab, run its `run` command yourself from a clean checkout, before and after making the change the answer describes.
+3. Run `make exercises`. It validates every file and regenerates the chapter Exercises sections, the Answers appendix of each book and the web reader's data. Commit the YAML and the regenerated files together; `make check` (and CI) fails if they are out of step. It needs `pip install pyyaml jsonschema markdown-it-py`.
+
+If you do not use git, open an issue with the exercise text or the correction, and a maintainer will make the change and credit you. Practitioners' anonymised scenarios are especially welcome: see [exercises/README.md](exercises/README.md#practitioners-scenarios-are-especially-welcome). Issues labelled `exercises` list specific gaps.
+
 ### Suggest a tool
 
 Each book names open-source tools that help implement its controls, in Tooling boxes in the chapters, in a "Tools and Open-Source Projects" appendix, and on the web reader's Tools page. All three are generated from or checked against [`tools.yml`](tools.yml). To suggest a tool, or correct an entry (a licence change, a project that has been archived, a status that has moved on), use the **Suggest a tool** issue form. Say whether you are affiliated with the tool: affiliation does not rule a suggestion out, but we need to know.
@@ -106,7 +118,7 @@ If you want anonymous credit, the maintainer uses your GitHub no-reply address i
 
 1. Fork the repository and create a branch.
 2. Make your change. For book text, edit `latex/<book>/chapters/` (`governance`, `architecture` or `implementation`). To build a PDF, run `make governance` (or `make architecture`, `make implementation`); it uses docker if you have no local TeX installation. See [BUILD.md](BUILD.md).
-3. Add yourself to `contributors.yml`, or to `verified_by` in the ledger, and run `make credits` to regenerate the acknowledgements.
+3. Add yourself to `contributors.yml`, or to `verified_by` in the ledger, and run `make credits` to regenerate the acknowledgements. If you changed `exercises/`, run `make exercises`.
 4. Run `make check`.
 5. Sign off every commit: `git commit -s`. This adds `Signed-off-by: Your Name <you@example.com>`. The DCO check fails on any commit without it.
 6. Open a pull request and complete the checklist in the template.

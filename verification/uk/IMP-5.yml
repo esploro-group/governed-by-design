@@ -3,7 +3,7 @@ book: implementation
 volume: uk
 title: "Policy Enforcement Implementation"
 law_as_at: 2026-12-16
-status: unverified
+status: in-review
 sources:
   - id: pra-ss1-23
     title: "PRA SS1/23 Model risk management principles for banks"
@@ -28,5 +28,10 @@ claims_to_check:
   - "SYSC 9.1.1R requires orderly records sufficient to enable the FCA (and PRA where relevant) to monitor compliance; confirm wording and application to dual-regulated banks"
   - "OPA 1.0 made Rego v1 syntax (if, contains) the default and v0 policies fail to parse without v0-compatibility mode"
   - "The Rego listing matches code/implementation/policies/payment/limits.rego and its opa tests pass"
-verified_by: []
+verified_by:
+  - github: BernardoCarvajal
+    name: Bernardo Carvajal Rivera
+    role: technical-reviewer
+    date: 2026-12-16
+    notes: "Technical examples only: limits.rego decision order checked with OPA 1.23.2 (opa check --strict, 17 tests) and evaluated for retail and premium segments. Clarified that approval cannot override a hard limit (#164). Regulatory claims not checked."
 open_issues: [99]

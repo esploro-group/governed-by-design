@@ -43,15 +43,19 @@ The **UK Banking** volume is a draft, with law and guidance as at December 2026.
 - **[Architecture & Strategy](latex/architecture/chapters).** It states each requirement as a control objective, then maps it to the UK rule. It covers policy enforcement, privacy, kill switches, MCP and A2A, observability, deployment, scaling and cost.
 - **[Implementation & Operations](latex/implementation/chapters).** It has worked code and configuration for that architecture. The [companion code](code/implementation) runs offline with no API keys: Python services, a Java/Spring platform, OPA policies, Kubernetes manifests and Prometheus rules, all tested in CI.
 
-The [online reader](https://esploro-group.github.io/governed-by-design/) has search, a glossary, quizzes and exercises. Every chapter shows its verification status and the primary sources it relies on. The online reader and the PDF links above always carry the latest draft; [tagged drafts](https://github.com/esploro-group/governed-by-design/releases) stay fixed for citing.
+The [online reader](https://esploro-group.github.io/governed-by-design/) has search, a glossary, quizzes, and exercises at the end of every chapter. Every chapter shows its verification status and the primary sources it relies on. The online reader and the PDF links above always carry the latest draft; [tagged drafts](https://github.com/esploro-group/governed-by-design/releases) stay fixed for citing.
 
 > **This is a draft.** No chapter has yet been independently verified. It may contain errors of law, fact or practice, and it is not legal or regulatory advice.
 
 ## Do the exercises
 
-The online reader has quizzes and exercises alongside the chapters, and saves your progress in your browser. Exercises for every chapter, with hints and model answers, are being added now. The *Implementation & Operations* labs run against the companion code. To run them without installing anything:
+Every chapter ends with three to five exercises, 244 in all: scenarios, calculations, design reviews and reflections at foundation, practitioner and advanced level, each with a model answer or marking guide, and most with hints. The 27 labs in *Implementation & Operations* are hands-on changes to the companion code.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/esploro-group/governed-by-design)
+- **In the PDFs**, the exercises are at the end of each chapter, and the hints and answers are in an "Answers to Exercises" appendix at the back of each book, so you can try first.
+- **In the [online reader](https://esploro-group.github.io/governed-by-design/)**, the exercises are at the end of each chapter page, with the hints and answer behind "Show hint" and "Show answer" buttons. Each book also has an exercises page listing the chapters, for example [Governance & Risk exercises](https://esploro-group.github.io/governed-by-design/governance/exercises).
+- **The labs** link to the code they use and run offline, with no API keys. To run them without installing anything, open the repository in GitHub Codespaces:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/esploro-group/governed-by-design?quickstart=1)
 
 The codespace comes with Python, Java 21, Node, OPA and kubectl, and every lab works without API keys. To set up locally instead:
 

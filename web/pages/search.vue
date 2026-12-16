@@ -15,10 +15,11 @@ const results = ref<SearchResult[]>([])
 const isLoading = ref(false)
 const searchIndex = ref<Fuse<SearchResult> | null>(null)
 
-// Load search index
+// Load search index (under the app's base path, e.g. /governed-by-design/ on Pages)
+const baseURL = useRuntimeConfig().app.baseURL
 onMounted(async () => {
   try {
-    const response = await fetch('/search-index.json')
+    const response = await fetch(`${baseURL.replace(/\/?$/, '/')}search-index.json`)
     if (response.ok) {
       const data = await response.json()
       searchIndex.value = new Fuse(data, {

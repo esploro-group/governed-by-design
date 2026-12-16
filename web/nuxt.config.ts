@@ -1,4 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+// The site is served under a base path on GitHub Pages (/governed-by-design/).
+// Links in app.head are not rewritten by Nuxt, so prefix them here.
+const baseURL = (process.env.NUXT_APP_BASE_URL || '/').replace(/\/?$/, '/')
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/content',
@@ -36,7 +41,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#14324f' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/svg+xml', href: `${baseURL}favicon.svg` },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap' },
@@ -47,7 +52,10 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/series', '/contribute', '/credits', '/glossary', '/search'],
+      routes: [
+        '/', '/series', '/contribute', '/credits', '/glossary', '/search',
+        '/governance/exercises', '/architecture/exercises', '/implementation/exercises',
+      ],
     },
   },
 

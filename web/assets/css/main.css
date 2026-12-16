@@ -162,3 +162,14 @@
     text-wrap: balance;
   }
 }
+
+/* End-of-chapter exercises: Markdown rendered by scripts/exercises.py */
+@layer components {
+  .exercise-md :not(pre) > code {
+    @apply font-mono text-[0.9em] bg-ink-50 text-ink-900 px-1 py-0.5 rounded break-words;
+  }
+
+  .exercise-md table {
+    @apply block overflow-x-auto;
+  }
+}

@@ -1,6 +1,6 @@
 # Exercises
 
-Each chapter of *Governance & Risk*, *Architecture & Strategy* and *Implementation & Operations* has three to five exercises, at mixed levels. The files here are the single source: the web reader and the PDFs both render them.
+Each chapter of *Governance & Risk*, *Architecture & Strategy* and *Implementation & Operations* has three to five exercises, at mixed levels. The files here are the single source: the web reader and the PDFs both render them. In each PDF the exercises are printed at the end of their chapter, with the hints and answers in an "Answers to Exercises" appendix; in the web reader they are at the end of each chapter page, with the hints and answer behind reveal buttons.
 
 You can attempt any exercise from the exercise alone: the prompt contains the scenario and data you need. Answers are model answers or marking guides, not the only acceptable response. Where an exercise depends on a regulatory text, check the primary source as well as the chapter: the law is as at December 2026, and chapters are still being verified (see `verification/`).
 
@@ -17,10 +17,15 @@ exercises/
 Check the files and see coverage with:
 
 ```bash
-pip install pyyaml jsonschema
+pip install pyyaml jsonschema markdown-it-py
 python3 scripts/exercises.py            # validate and print the coverage table
 python3 scripts/exercises.py --strict   # also require 3-5 exercises in every chapter
+make exercises                          # validate strictly and regenerate the PDF and web versions
 ```
+
+`make exercises` writes `latex/<book>/exercises/<CHAPTER-ID>.tex` (the chapter's Exercises section), `latex/<book>/exercises/answers.tex` (the book's Answers appendix) and `web/data/exercises.json`. Do not edit those by hand. Commit them with your YAML change: `make check` and CI fail if they are stale.
+
+Prompts, hints and answers are Markdown (CommonMark with tables). The generator renders paragraphs, lists, bold, italic, inline code, fenced code, block quotes, tables and links; it stops with an error on anything it cannot print in the PDF. Lines that start like an item (`a. `, `b. `, or one quoted statement per line) keep their line break.
 
 ## Format
 
@@ -86,7 +91,7 @@ exercises:
 2. Add the exercise to `exercises/<book>/<chapter>.yml`, with the next free id for that chapter.
 3. Make the prompt stand alone: put every input in it. Write plain British English.
 4. For a lab, run the command yourself from a clean checkout, make the change in the answer, and run it again. Say what passes and what fails.
-5. Run `python3 scripts/exercises.py` and fix any errors.
+5. Run `make exercises`, fix any errors, and commit the regenerated files with your change.
 6. Open a pull request, signed off (`git commit -s`) as described in [CONTRIBUTING.md](../CONTRIBUTING.md). If you do not use git, open an issue with the exercise text and a maintainer will add it and credit you.
 
 Exercise text is licensed under CC BY-NC-SA 4.0, like the book text. The validator in `scripts/` is Apache-2.0.

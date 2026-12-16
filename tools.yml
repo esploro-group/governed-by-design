@@ -135,7 +135,7 @@ tools:
     maintainer: Esploro Group
     esploro: true
     category: policy-enforcement
-    what: Policy gate for finance AI agents that checks every write against segregation-of-duties, materiality and sensitive-account rules, routes what it will not allow to a human, and records each decision in an append-only log; ships as an MCP server and a Python library.
+    what: Policy gate for finance AI agents that checks every write against segregation-of-duties, materiality and sensitive-account rules, refuses what policy forbids, sends eligible exceptions to a reviewer, and logs each decision; an MCP server and Python library.
     controls: [policy-gate, human-oversight, audit-trail, agent-interop]
     chapters: [GOV-9, ARC-5, IMP-5, IMP-11]
     status: Alpha. The reconciliation workflow runs end to end; not yet installable from PyPI; a known gap lets an LLM actor confirm some above-materiality matches on ordinary accounts (closegate issue 2).

@@ -14,6 +14,8 @@ const { data: chapters } = await useAsyncData(`book-${props.book}-chapters`, () 
 
 const quizzes = getQuizzesByBook(props.book)
 const exercises = getExercisesByBook(props.book)
+const { data: exerciseSummary } = await useBookExerciseSummary(props.book)
+const chapterExerciseCount = computed(() => (exerciseSummary.value ?? []).reduce((n, c) => n + c.count, 0))
 
 const { getQuizScore, isChapterComplete, getCompletedChapters, recordQuizAnswer } = useProgress()
 const quizScore = computed(() => getQuizScore(props.book))
@@ -23,7 +25,7 @@ const activeTab = ref<'chapters' | 'quizzes' | 'exercises'>('chapters')
 const tabs = computed(() => [
   { id: 'chapters' as const, label: `Chapters (${chapters.value?.length ?? 0})` },
   { id: 'quizzes' as const, label: `Questions (${quizzes.length})` },
-  { id: 'exercises' as const, label: `Exercises (${exercises.length})` },
+  { id: 'exercises' as const, label: `Worksheets (${exercises.length})` },
 ])
 
 function statusFor(n: number) {
@@ -66,10 +68,10 @@ useHead({ title: `${info.title} | Governed by Design` })
             <div class="text-2xl font-semibold">{{ quizScore.correct }}/{{ quizScore.total }}</div>
             <div class="text-xs text-ink-200">Questions correct</div>
           </div>
-          <div class="bg-ink-900/60 rounded-md p-3 text-center">
-            <div class="text-2xl font-semibold">{{ exercises.length }}</div>
-            <div class="text-xs text-ink-200">Exercises</div>
-          </div>
+          <NuxtLink :to="`${info.path}/exercises`" class="bg-ink-900/60 rounded-md p-3 text-center hover:bg-ink-900 focus-visible:outline-gold-300">
+            <div class="text-2xl font-semibold">{{ chapterExerciseCount }}</div>
+            <div class="text-xs text-ink-200 underline decoration-gold-300 underline-offset-2">Exercises</div>
+          </NuxtLink>
         </div>
       </div>
     </section>
@@ -152,6 +154,11 @@ useHead({ title: `${info.title} | Governed by Design` })
         </div>
 
         <div v-if="activeTab === 'exercises'" class="space-y-6">
+          <p class="text-sm text-gray-600">
+            Interactive checklists and case studies. The end-of-chapter exercises, with hints, model answers and labs,
+            are at the end of each chapter and listed on the
+            <NuxtLink :to="`${info.path}/exercises`" class="text-ink underline decoration-gold underline-offset-2">exercises page</NuxtLink>.
+          </p>
           <Exercise v-for="exercise in exercises" :key="exercise.id" :exercise="exercise" />
         </div>
       </div>

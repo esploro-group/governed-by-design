@@ -56,8 +56,25 @@ TEX_SPECIALS = {
 }
 
 
+def _is_hangul(ch: str) -> bool:
+    o = ord(ch)
+    return 0xAC00 <= o <= 0xD7A3 or 0x1100 <= o <= 0x11FF or 0x3130 <= o <= 0x318F
+
+
 def tex(text) -> str:
-    return "".join(TEX_SPECIALS.get(ch, ch) for ch in str(text))
+    """Escape text for pdflatex. Runs of Hangul are set with CJKutf8 (see \\hangul in preamble.tex)."""
+    out, run = [], []
+    for ch in str(text):
+        if _is_hangul(ch):
+            run.append(ch)
+            continue
+        if run:
+            out.append(r"\hangul{" + "".join(run) + "}")
+            run = []
+        out.append(TEX_SPECIALS.get(ch, ch))
+    if run:
+        out.append(r"\hangul{" + "".join(run) + "}")
+    return "".join(out)
 
 
 def person_tex(p: dict) -> str:

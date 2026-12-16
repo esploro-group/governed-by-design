@@ -3,7 +3,7 @@ book: governance
 volume: uk
 title: "Control Framework for AI Agents"
 law_as_at: 2026-12-16
-status: unverified
+status: in-review
 sources:
   - id: pra-ss1-23
     title: "PRA SS1/23 Model risk management principles for banks (Principle 5, model risk mitigants)"
@@ -31,5 +31,10 @@ claims_to_check:
   - "FCA good-practice review: tick-box human review and growing deference to AI outputs are areas for improvement; reviewers should have expertise and authority to intervene"
   - "Illustrative targets (kill switch under one minute; quarterly adversarial testing) are reasonable practitioner defaults (practitioner view wanted)"
   - "Human-in-the-loop design by decision type (information, low-value, high-value, advice, complaints, account changes) is a sound default for UK retail banking"
-verified_by: []
+verified_by:
+  - github: BernardoCarvajal
+    name: Bernardo Carvajal Rivera
+    role: technical-reviewer
+    date: 2026-12-16
+    notes: "Technical examples only (policy gate and closegate demo; 22 integration tests run). Corrected refusal vs review wording and the low-value example (#162). Regulatory claims not checked."
 open_issues: [53]

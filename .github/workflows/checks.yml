@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install pyyaml jsonschema
+        run: pip install pyyaml jsonschema markdown-it-py==3.0.0
 
       - name: Validate verification ledgers
         run: python3 scripts/verification.py
@@ -41,6 +41,13 @@ jobs:
         run: |
           if ! python3 scripts/tools.py --check; then
             echo "::error::tools.yml, a Tooling box or latex/common/tools-appendix-*.tex is out of step. Fix the errors above, run 'make tools' and commit the result."
+            exit 1
+          fi
+
+      - name: Validate exercises, check the generated Exercises sections, Answers appendices and web JSON
+        run: |
+          if ! python3 scripts/exercises.py --check; then
+            echo "::error::An exercise file is invalid, or latex/<book>/exercises/*.tex or web/data/exercises.json is stale. Fix the errors above, run 'make exercises' and commit the result."
             exit 1
           fi
 

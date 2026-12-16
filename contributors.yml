@@ -29,6 +29,14 @@
   volumes: [uk]
   chapters: []
 
+- github: BernardoCarvajal
+  name: Bernardo Carvajal Rivera
+  credit_as: null
+  affiliation: null
+  roles: [technical-reviewer]
+  volumes: [uk]
+  chapters: [GOV-9, ARC-5, IMP-5]
+
 - github: hunkyukang
   name: 강훈규
   credit_as: null

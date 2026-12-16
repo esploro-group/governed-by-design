@@ -3,7 +3,7 @@
 
 PYTHON ?= python3
 
-.PHONY: all governance architecture implementation markdown credits credits-check tools tools-check status status-md verify check clean help
+.PHONY: all governance architecture implementation markdown credits credits-check tools tools-check exercises exercises-check status status-md verify check clean help
 
 # Default target
 all:
@@ -39,6 +39,15 @@ tools:
 tools-check:
 	@$(PYTHON) scripts/tools.py --check
 
+# Validate exercises/ (strictly) and regenerate the end-of-chapter Exercises
+# sections, the Answers appendices (latex/<book>/exercises/) and web/data/exercises.json
+exercises:
+	@$(PYTHON) scripts/exercises.py --write
+
+# Fail if an exercise file is invalid or a generated file is stale (used by CI)
+exercises-check:
+	@$(PYTHON) scripts/exercises.py --check --quiet
+
 # Validate the verification ledger and print the status table
 status:
 	@$(PYTHON) scripts/verification.py
@@ -52,7 +61,7 @@ verify:
 	@$(PYTHON) scripts/verification.py --quiet
 
 # Everything CI checks except the PDF and web builds
-check: verify credits-check tools-check
+check: verify credits-check tools-check exercises-check
 
 # Clean build artifacts
 clean:
@@ -82,10 +91,13 @@ help:
 	@echo "  verify         Validate verification/ only"
 	@echo "  tools          Validate tools.yml and regenerate the tools appendices"
 	@echo "  tools-check    Fail if tools.yml, a Tooling box or an appendix is out of step"
-	@echo "  check          verify + credits-check + tools-check"
+	@echo "  exercises      Validate exercises/ and regenerate the chapter Exercises, Answers appendix and web JSON"
+	@echo "  exercises-check Fail if an exercise is invalid or the generated exercises are stale"
+	@echo "  check          verify + credits-check + tools-check + exercises-check"
 	@echo ""
 	@echo "Requirements:"
 	@echo "  - latexmk + pdflatex (texlive), or docker (uses texlive/texlive)"
-	@echo "  - python3 with pyyaml and jsonschema for credits and status"
+	@echo "  - python3 with pyyaml and jsonschema for credits and status,"
+	@echo "    and markdown-it-py for exercises (pip install pyyaml jsonschema markdown-it-py)"
 	@echo ""
 	@echo "Output: build/governed-by-design-{governance-and-risk,architecture-and-strategy,implementation-and-operations}.pdf (not committed)"

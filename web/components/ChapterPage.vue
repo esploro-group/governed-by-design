@@ -96,6 +96,8 @@ useHead({
         <ContentRenderer :value="chapter" />
       </div>
 
+      <ChapterExercises :chapter-id="id" :book="book" />
+
       <div class="mt-12 grid gap-4 sm:grid-cols-2">
         <div class="card p-5">
           <h2 class="font-serif text-xl mb-1">Spotted a problem?</h2>
@@ -137,13 +139,14 @@ useHead({
 
       <section v-if="chapterExercises.length > 0" class="mt-6">
         <button
+          type="button"
           class="flex items-center justify-between w-full p-4 card hover:border-gold transition-colors"
           :aria-expanded="showExercises"
           @click="showExercises = !showExercises"
         >
           <div class="text-left">
-            <h2 class="font-serif text-xl">Exercises</h2>
-            <p class="text-sm text-gray-500">{{ chapterExercises.length }} exercise{{ chapterExercises.length > 1 ? 's' : '' }} for this chapter</p>
+            <h2 class="font-serif text-xl">Worksheets</h2>
+            <p class="text-sm text-gray-500">{{ chapterExercises.length }} interactive worksheet{{ chapterExercises.length > 1 ? 's' : '' }} for this chapter</p>
           </div>
           <svg :class="['w-5 h-5 text-gray-400 transition-transform', showExercises ? 'rotate-180' : '']" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />

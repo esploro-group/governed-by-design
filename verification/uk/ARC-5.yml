@@ -3,7 +3,7 @@ book: architecture
 volume: uk
 title: "Policy Enforcement Architecture"
 law_as_at: 2026-12-16
-status: unverified
+status: in-review
 sources:
   - id: cedar-cncf-sandbox
     title: "Cedar Joins CNCF as a Sandbox Project (AWS Open Source Blog)"
@@ -28,5 +28,10 @@ claims_to_check:
   - "Cedar uses deny-overrides semantics (any forbid overrides any permit)"
   - "Cedar has a formally specified (and machine-verified) semantics"
   - "Segregation of duties for agent actions should treat an approval by the human who instructed the agent as a single pair of eyes (practitioner view wanted)"
-verified_by: []
+verified_by:
+  - github: BernardoCarvajal
+    name: Bernardo Carvajal Rivera
+    role: technical-reviewer
+    date: 2026-12-16
+    notes: "Technical examples only: closegate maker-checker and payment-run separation (22 integration tests run). Added the three-person payment-run example (#163). Regulatory claims not checked."
 open_issues: [64]

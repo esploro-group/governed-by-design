@@ -93,7 +93,8 @@ deny contains msg if {
                    [input.amount, limits.single, j.currency])
 }
 
-# Above this amount a human must approve, whatever the limit.
+# Escalate above the review threshold only if no denial applies.
+# Human approval cannot override a hard limit.
 escalate contains msg if {
     input.amount > j.human_review.payment_amount_threshold
     msg := sprintf("amount above human-review threshold of %v %v",

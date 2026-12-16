@@ -42,7 +42,8 @@ fails to prerender.
 | Verification badges | `../verification/<volume>/<chapter>.yml` | `scripts/build-verification.mjs` (also runs before `dev`, `build` and `generate`) | No (`data/verification.json`) |
 | Credits page | `../contributors.yml` and the ledger | `../scripts/credits.py` | Yes (`data/contributors.json`, do not edit) |
 | Series page | `../series.yml` | copied by hand | Yes (`data/series.json`) |
-| Questions and exercises | `data/quizzes/*.ts` | hand-written | Yes |
+| End-of-chapter exercises and the per-book exercises pages | `../exercises/<book>/*.yml` | `../scripts/exercises.py` (`make exercises`) | Yes (`data/exercises.json`, do not edit) |
+| Questions and worksheets | `data/quizzes/*.ts` | hand-written | Yes |
 | Glossary | `pages/glossary.vue` | hand-written | Yes |
 
 `data/series.json` is a static copy of `series.yml`. `build:verification` warns if the two
