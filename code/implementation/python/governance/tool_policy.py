@@ -14,6 +14,7 @@ Two implementations share one interface:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
@@ -158,8 +159,13 @@ class OpaToolPolicy:
             return PolicyDecision(Effect.DENY, (f"policy engine unavailable: {type(exc).__name__}",), policy_id="opa")
         if not isinstance(result, dict) or "effect" not in result:
             return PolicyDecision(Effect.DENY, ("policy engine returned no decision",), policy_id="opa")
+        try:
+            effect = Effect(result["effect"])
+        except ValueError:
+            logging.getLogger(__name__).warning("Unknown OPA effect %r for tool %r", result["effect"], tool_name)
+            return PolicyDecision(Effect.DENY, ("policy engine returned an unknown effect",), policy_id="opa")
         return PolicyDecision(
-            Effect(result["effect"]),
+            effect,
             tuple(result.get("reasons", [])),
             tuple(result.get("obligations", [])),
             policy_id="opa",

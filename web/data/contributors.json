@@ -69,6 +69,20 @@
         "uk"
       ],
       "chapters": []
+    },
+    {
+      "display": "강훈규",
+      "anonymous": false,
+      "github": "hunkyukang",
+      "name": "강훈규",
+      "affiliation": null,
+      "roles": [
+        "code"
+      ],
+      "volumes": [
+        "uk"
+      ],
+      "chapters": []
     }
   ],
   "verified": {}

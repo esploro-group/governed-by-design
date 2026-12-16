@@ -28,3 +28,11 @@
   roles: [author, series-editor]
   volumes: [uk]
   chapters: []
+
+- github: hunkyukang
+  name: 강훈규
+  credit_as: null
+  affiliation: null
+  roles: [code]
+  volumes: [uk]
+  chapters: []

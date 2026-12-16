@@ -88,3 +88,15 @@ def test_opa_client_empty_result_denies(ctx):
     opa = OpaToolPolicy("http://opa:8181", client=httpx.Client(
         transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))))
     assert opa.evaluate("transfer_funds", transfer(10), ctx).effect is Effect.DENY
+
+
+def test_opa_client_unknown_effect_denies_and_warns(ctx, caplog):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"result": {"effect": "defer"}})
+
+    opa = OpaToolPolicy("http://opa:8181", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert opa.evaluate("transfer_funds", transfer(10), ctx).effect is Effect.DENY
+    assert any(
+        r.levelname == "WARNING" and "defer" in r.message and "transfer_funds" in r.message
+        for r in caplog.records
+    )
