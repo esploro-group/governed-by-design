@@ -390,6 +390,13 @@ Actions:
 \item \textbf{Amber (escalations)}: review and decide on action within the defined period; check whether it is linked to the red signal.
 \item \textbf{Overdue Tier 1 validation}: report in MI and escalate. The combination of an overdue validation on the highest-tier agent and a red monitoring signal is the headline for the committee.
 \end{itemize}
+\textbf{Part C.} A matches hash A1. B was trained after approval. A clears the condition by 0.004. B falls short by 0.026. Even at 0.760, B would need fresh validation because both the training data and the holdout changed. The shared code and rounded AUC cannot transfer approval.
+
+Use A's saved labels, scores and week identifiers. With the supplied script and seed, sample 26 whole weeks with replacement per replicate, retaining repeated weeks. Recompute AUC for each of the 499 samples and take the 5th and 95th percentiles using the script's convention. Expect 0.754 and 0.805 to three decimals. The summary table alone cannot reproduce these endpoints.
+
+Compare like-for-like live performance with A's recorded baseline while A remains the approved run. Calibrate drift alerts separately. The interval describes uncertainty in A's estimate.
+
+Part C contributed by Tomohiro Iida (Netsujo Inc.).
 
 \exanswerhead{Exercise 4.4\quad The provider is retiring your model version in 30 days}{ans:gov-4-ex4}{ex:gov-4-ex4}
 \exanswerpart{Hints}

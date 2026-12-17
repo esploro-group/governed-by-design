@@ -51,7 +51,7 @@ Draft a reply of about 200 words for the committee chair. Address both of the di
 
 \begin{exercisebox}{Exercise 4.3\quad Model risk MI: thresholds and overdue validations}
 \phantomsection\label{ex:gov-4-ex3}%
-\exercisemeta{Practitioner \textperiodcentered{} about 25 minutes \textperiodcentered{} calculation}
+\exercisemeta{Practitioner \textperiodcentered{} about 35 minutes \textperiodcentered{} calculation}
 Today is 16 December 2026. Your firm's illustrative policy is: Tier 1 agents re-validated every 12 months, Tier 2 every 24 months, Tier 3 every 36 months. Validations falling due within the next 60 days are reported as ``due soon''.
 
 \textbf{Part A: validation status.} Classify each agent as overdue (give days overdue), due soon, or not due.
@@ -82,6 +82,29 @@ Cost per conversation & above £0.12 & above £0.20 \\
 \end{tabularx}}\par\smallskip
 
 Calculate each metric, give its RAG status, and state what the red or amber status should trigger.
+
+\textbf{Part C: which run was approved?} In June you review a retail default classifier. On 12 February 2026 the committee approved the run with training data hash A1, subject to a lower 90\% interval endpoint of at least 0.750. Its policy requires fresh validation if either the training data or the holdout changes. All figures are synthetic and hashes are abbreviated.
+
+\par\smallskip{\small\noindent
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Evidence} & \textbf{Card A} & \textbf{Card B} \\
+\midrule
+Trained (2026) & 20 January & 4 May \\
+Training hash & A1 & B2 \\
+Code commit & c0ffee1 & c0ffee1 \\
+Holdout starts & 30 Jun 2025 & 5 Jan 2026 \\
+Holdout ends & 28 Dec 2025 & 29 Mar 2026 \\
+Weeks / rows & 26 / 5,720 & 12 / 1,440 \\
+Defaults & 219 & 50 \\
+ROC AUC & 0.781 & 0.781 \\
+90\% interval & 0.754 to 0.805 & 0.724 to 0.826 \\
+\bottomrule
+\end{tabularx}}\par\smallskip
+
+Both runs used a period-block percentile bootstrap with 499 resamples and seed 42. Which card matches the approval? Calculate each lower endpoint's margin against the condition. Would your decision change if B's lower endpoint were 0.760? Explain how to reproduce A's interval without retraining and which baseline to monitor.
+
+Optional replication: extract the synthetic data and scripts from \href{https://github.com/esploro-group/governed-by-design/issues/48\#issuecomment-7807939531}{the worked example in issue 48}. Run \texttt{python3\ reproduce.\allowbreak{}py\ holdouts.\allowbreak{}csv} in that directory.
 
 \exercisefoot{GOV-4 §Principle 4: Independent Model Validation; GOV-4 §Principle 5: Model Risk Mitigants; GOV-4 §Management Information}{ans:gov-4-ex3}
 \end{exercisebox}
