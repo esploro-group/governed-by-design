@@ -100,7 +100,7 @@ Several methods detect drift. Statistical tests such as Kolmogorov-Smirnov or Ch
 
 \subsection{Baseline Management}
 
-Effective drift detection requires good baselines. Establish baselines by recording distributions during stable periods. Update baselines after validated intentional changes. Version baselines by tracking versions with changes. Compare appropriately with like-for-like comparison using same time periods and similar conditions.
+Effective drift detection requires good baselines. Establish baselines by recording distributions during stable periods. Update baselines after validated intentional changes. Version baselines by tracking versions with changes. For a validated model, the baseline is the one recorded for the approved run: compare live performance with that run's figure, not with a later or unrecorded run. That run's interval describes the uncertainty of the validated estimate; it is not a drift threshold, which is set and calibrated as described under Threshold Setting. Compare appropriately with like-for-like comparison using same time periods and similar conditions.
 
 \section{Escalation Procedures}
 

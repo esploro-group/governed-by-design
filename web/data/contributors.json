@@ -89,6 +89,23 @@
       ]
     },
     {
+      "display": "Tomohiro Iida",
+      "anonymous": false,
+      "github": "suirindo",
+      "name": "Tomohiro Iida",
+      "affiliation": "Netsujo Inc.",
+      "roles": [
+        "technical-reviewer"
+      ],
+      "volumes": [
+        "uk"
+      ],
+      "chapters": [
+        "GOV-4",
+        "GOV-11"
+      ]
+    },
+    {
       "display": "강훈규",
       "anonymous": false,
       "github": "hunkyukang",

@@ -44,3 +44,11 @@
   roles: [code]
   volumes: [uk]
   chapters: []
+
+- github: suirindo
+  name: Tomohiro Iida
+  credit_as: null
+  affiliation: Netsujo Inc.
+  roles: [technical-reviewer]
+  volumes: [uk]
+  chapters: [GOV-4, GOV-11]
