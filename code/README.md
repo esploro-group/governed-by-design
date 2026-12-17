@@ -4,7 +4,7 @@ Code for the *Governed by Design* series.
 
 ```
 code/
-├── governance/      # Governance & Risk: templates and checklists, no runnable code
+├── governance/      # Governance & Risk: templates, checklists and GOV-4 replication scripts
 └── implementation/  # Implementation & Operations: runnable companion code
 ```
 
@@ -68,3 +68,5 @@ contributing guide.
 
 Code in `code/` is licensed under the Apache License 2.0 (see the
 repository root). The book text is licensed separately.
+
+The [GOV-4 two-card exercise](governance/exercises/gov-4-two-cards/) uses only the Python 3 standard library.

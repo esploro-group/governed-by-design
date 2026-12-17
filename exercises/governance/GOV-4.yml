@@ -111,7 +111,7 @@ exercises:
 
       Both runs used a period-block percentile bootstrap with 499 resamples and seed 42. Which card matches the approval? Calculate each lower endpoint's margin against the condition. Would your decision change if B's lower endpoint were 0.760? Explain how to reproduce A's interval without retraining and which baseline to monitor.
 
-      Optional replication: extract the synthetic data and scripts from [the worked example in issue 48](https://github.com/esploro-group/governed-by-design/issues/48#issuecomment-7807939531). Run `python3 reproduce.py holdouts.csv` in that directory.
+      Optional replication: in the book repository, open `code/governance/exercises/` and enter `gov-4-two-cards/`. Run `python3 reproduce.py holdouts.csv` and compare both intervals with the table.
     hints:
       - "Due date = last validation date plus the tier's interval."
       - "From 3 November to 16 December: count the rest of November, then the December days."
