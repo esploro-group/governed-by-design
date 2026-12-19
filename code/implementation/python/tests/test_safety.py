@@ -40,6 +40,40 @@ async def test_uk_identifiers_detected_but_not_blocking(classifier):
     assert result["is_safe"]  # PII alone is redacted downstream, not refused
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "My account number is 12345678",
+        "acc no 12345678",
+        "a/c: 12345678",
+        "sort code 12-34-56 and 12345678",
+        "12345678 sort code 12-34-56",
+    ],
+)
+async def test_eight_digit_number_with_bank_context_is_a_bank_account(classifier, text):
+    result = await classifier.classify(text)
+    assert "UK_BANK_ACCOUNT" in result["classifications"]["pii_detected"]["entities_by_type"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Order 12345678 has shipped",
+        "The meeting is on 20241215",
+        "Call reference 87654321 please",
+        "Total 100000000 pounds",
+    ],
+)
+async def test_eight_digit_number_without_context_is_not_a_bank_account(classifier, text):
+    result = await classifier.classify(text)
+    assert "UK_BANK_ACCOUNT" not in result["classifications"]["pii_detected"]["entities_by_type"]
+
+
+def test_anonymize_keeps_order_number_but_masks_account(classifier):
+    out = classifier.anonymize_pii("Order 12345678, account 87654321")
+    assert "12345678" in out and "87654321" not in out and "<UK_BANK_ACCOUNT>" in out
+
+
 def test_anonymize_replaces_entities(classifier):
     out = classifier.anonymize_pii("Email jo@example.com, sort code 12-34-56")
     assert "jo@example.com" not in out and "12-34-56" not in out

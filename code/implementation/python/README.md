@@ -70,8 +70,9 @@ your provider's current list.
 
 ## Limits
 
-- The regex PII fallback is coarse (for example, any 8-digit number is
-  flagged as a possible account number). Use Presidio or a tuned detector
-  in production.
+- The regex PII fallback is coarse. An 8-digit number counts as a possible
+  account number only next to a sort code or an account word (account, acc,
+  acct, a/c), so unlabelled account numbers are missed. Use Presidio or a
+  tuned detector in production.
 - Pattern lists catch known phrasings only; see IMP-7 and IMP-8.
 - Demo tools return fixed data.

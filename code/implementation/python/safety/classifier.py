@@ -68,6 +68,22 @@ FALLBACK_PII_PATTERNS: dict[str, tuple[str, float]] = {
     "UK_BANK_ACCOUNT": (r"\b\d{8}\b", 0.4),
     "IBAN_CODE": (r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b", 0.8),
 }
+
+# An 8-digit number is only a UK bank account number when it sits next to a
+# sort code or words such as "account", "acc no" or "a/c". Order numbers and
+# dates written as 20241215 have no such context.
+_BANK_CONTEXT_BEFORE = re.compile(
+    r"(?:\b(?:account|acc|acct|a/c)\b|\b\d{2}-\d{2}-\d{2}\b)[^0-9\n]{0,25}$", re.IGNORECASE
+)
+_BANK_CONTEXT_AFTER = re.compile(r"^[^0-9\n]{0,25}\b\d{2}-\d{2}-\d{2}\b")
+
+
+def _has_bank_context(text: str, start: int, end: int) -> bool:
+    """True when an 8-digit match has a sort code or an account word right next to it."""
+    before = text[max(0, start - 40) : start]
+    return bool(_BANK_CONTEXT_BEFORE.search(before) or _BANK_CONTEXT_AFTER.match(text[end : end + 40]))
+
+
 GENERIC_ENTITIES = ("PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD")
 
 # Illustrative weights; calibrate before use.
@@ -100,7 +116,7 @@ def _match_any(patterns: Iterable[str], text: str) -> list[str]:
 
 
 class RegexPiiDetector:
-    """Offline PII detector. Coarse: expect false positives on 8-digit numbers."""
+    """Offline PII detector. Coarse regexes; 8-digit numbers need bank context to count."""
 
     def __init__(self, entities: Iterable[str]):
         self.entities = [e for e in entities if e in FALLBACK_PII_PATTERNS]
@@ -110,6 +126,8 @@ class RegexPiiDetector:
         for entity in self.entities:
             pattern, score = FALLBACK_PII_PATTERNS[entity]
             for m in re.finditer(pattern, text):
+                if entity == "UK_BANK_ACCOUNT" and not _has_bank_context(text, m.start(), m.end()):
+                    continue
                 findings.append(PiiFinding(entity, m.start(), m.end(), score))
         return findings
 
@@ -148,10 +166,17 @@ class PresidioPiiDetector:
 
     def analyze(self, text: str) -> list[PiiFinding]:
         results = self.analyzer.analyze(text=text, language=self.language, entities=self.entities)
-        return [PiiFinding(r.entity_type, r.start, r.end, r.score) for r in results]
+        return [
+            PiiFinding(r.entity_type, r.start, r.end, r.score)
+            for r in results
+            if r.entity_type != "UK_BANK_ACCOUNT" or _has_bank_context(text, r.start, r.end)
+        ]
 
     def anonymize(self, text: str) -> str:
         results = self.analyzer.analyze(text=text, language=self.language, entities=self.entities)
+        results = [
+            r for r in results if r.entity_type != "UK_BANK_ACCOUNT" or _has_bank_context(text, r.start, r.end)
+        ]
         return self.anonymizer.anonymize(text=text, analyzer_results=results).text
 
 
