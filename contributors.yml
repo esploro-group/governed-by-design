@@ -60,3 +60,11 @@
   roles: [code]
   volumes: [uk]
   chapters: [IMP-7]
+
+- github: Moaz-Khur
+  name: Moaz-Khur
+  credit_as: null
+  affiliation: null
+  roles: [code]
+  volumes: [uk]
+  chapters: [IMP-8]
