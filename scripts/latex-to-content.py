@@ -316,7 +316,14 @@ class LatexToMarkdownConverter:
         return content
 
     def _cleanup_latex(self, content: str) -> str:
-        """Remove remaining LaTeX commands and clean up."""
+        """Remove remaining LaTeX commands and clean up the prose.
+
+        Fenced code blocks and inline code spans are set aside first and put
+        back at the end, so none of the rules below (dashes, % comments,
+        escapes, quotes, whitespace) can change code.
+        """
+        content, code = self._protect_code(content)
+
         # Remove label commands
         content = re.sub(r'\\label\{[^}]+\}', '', content)
 
@@ -341,20 +348,15 @@ class LatexToMarkdownConverter:
         content = re.sub(r'\\vspace\*?\{[^}]+\}', '', content)
         content = re.sub(r'\\hspace\*?\{[^}]+\}', '', content)
 
-        # Remove comments
-        content = re.sub(r'%.*$', '', content, flags=re.MULTILINE)
+        # Remove comments (an escaped \\% is a percent sign, not a comment)
+        content = re.sub(r'(?<!\\)%.*$', '', content, flags=re.MULTILINE)
 
         # Convert special characters
-        content = content.replace('\\&', '&')
-        content = content.replace('\\%', '%')
-        content = content.replace('\\$', '$')
-        content = content.replace('\\#', '#')
+        content = self._unescape(content)
         content = content.replace('\\textcopyright', '©')
         content = content.replace('---', '—')
         content = content.replace('--', '–')
-        # LaTeX quote ligatures become straight quotes, but never inside code:
-        # a fence's ``` would otherwise turn into "` and break the block.
-        content = self._outside_code(content, self._latex_quotes)
+        content = self._latex_quotes(content)
 
         # Clean up multiple newlines
         content = re.sub(r'\n{3,}', '\n\n', content)
@@ -363,7 +365,7 @@ class LatexToMarkdownConverter:
         content = re.sub(r' +', ' ', content)
         content = re.sub(r'^\s+$', '', content, flags=re.MULTILINE)
 
-        return content
+        return self._restore_code(content, code)
 
     # An inline code span: a single backtick, not part of a longer run, up to
     # the next single backtick on the same line. LaTeX's `` opening quote is
@@ -375,37 +377,69 @@ class LatexToMarkdownConverter:
         """Turn LaTeX ``double quotes'' into straight double quotes."""
         return text.replace("``", '"').replace("''", '"')
 
+    # Code set aside by _protect_code is replaced by NUL, its index, NUL.
+    # The input has its NUL characters removed first, so a placeholder can
+    # never collide with real text, and no cleanup rule matches NUL.
+    _PLACEHOLDER = re.compile('\x00(\\d+)\x00')
+
+    # LaTeX escapes for special characters, turned into the characters.
+    _ESCAPES = (('\\&', '&'), ('\\%', '%'), ('\\$', '$'), ('\\#', '#'))
+
     @classmethod
-    def _outside_code(cls, content: str, transform) -> str:
-        """Apply transform to the text outside fenced code blocks and inline code."""
+    def _unescape(cls, text: str) -> str:
+        for escaped, char in cls._ESCAPES:
+            text = text.replace(escaped, char)
+        return text
+
+    @classmethod
+    def _protect_code(cls, content: str):
+        """Replace fenced code blocks and inline code spans with placeholders.
+
+        Returns the text and the list of code pieces, for _restore_code.
+        Fenced blocks (from verbatim and lstlisting) are kept exactly. Inline
+        spans come from \\texttt and \\code, where \\& and friends are LaTeX
+        escapes, so those are unescaped; nothing else in them changes.
+        """
+        content = content.replace('\x00', '')
+        code = []
+
+        def hold(text: str) -> str:
+            code.append(text)
+            return f'\x00{len(code) - 1}\x00'
+
+        def inline(match) -> str:
+            return hold(cls._unescape(match.group(0)))
+
         out = []
         prose = []
-        in_fence = False
-
-        def flush():
-            if prose:
-                text = ''.join(prose)
-                parts = []
-                last = 0
-                for m in cls._INLINE_CODE.finditer(text):
-                    parts.append(transform(text[last:m.start()]))
-                    parts.append(m.group(0))
-                    last = m.end()
-                parts.append(transform(text[last:]))
-                out.append(''.join(parts))
-                prose.clear()
+        fence = []
 
         for line in content.splitlines(keepends=True):
-            if line.lstrip().startswith('```'):
-                flush()
-                out.append(line)
-                in_fence = not in_fence
-            elif in_fence:
-                out.append(line)
+            if fence:
+                fence.append(line)
+                if line.lstrip().startswith('```'):
+                    # Keep the newline after the closing fence in the prose,
+                    # so blank-line rules around the block work as before.
+                    block = ''.join(fence)
+                    end = len(block.rstrip('\n'))
+                    out.append(hold(block[:end]) + block[end:])
+                    fence = []
+            elif line.lstrip().startswith('```'):
+                out.append(cls._INLINE_CODE.sub(inline, ''.join(prose)))
+                prose = []
+                fence = [line]
             else:
                 prose.append(line)
-        flush()
-        return ''.join(out)
+        # An unclosed fence runs to the end, as Markdown renders it.
+        if fence:
+            out.append(hold(''.join(fence)))
+        out.append(cls._INLINE_CODE.sub(inline, ''.join(prose)))
+        return ''.join(out), code
+
+    @classmethod
+    def _restore_code(cls, content: str, code) -> str:
+        """Put back the code that _protect_code set aside."""
+        return cls._PLACEHOLDER.sub(lambda m: code[int(m.group(1))], content)
 
     def _clean_latex_text(self, text: str) -> str:
         """Clean LaTeX formatting from text."""
