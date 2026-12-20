@@ -186,6 +186,14 @@ If your employer has rights in your work (many employment contracts give them ri
 - **Employer views.** The book states that contributors' views are their own and not those of their employers, and that a credit does not mean the contributor or their employer endorses the book.
 - **Editions.** Credits are frozen into each edition when it is cut. If you contribute after that, you are credited in the next edition.
 
+## Credit, and getting hired
+
+- Accepted contributions are credited in the books and on the credits page (see **Credit** above), and merged pull requests also put you on the [org contributor wall](https://github.com/esploro-group).
+- An [`integration` issue](https://github.com/search?q=org%3Aesploro-group+is%3Aissue+is%3Aopen+label%3Aintegration&type=issues) credits you on the walls of both projects it connects, and a no-code [`listing` issue](https://github.com/search?q=org%3Aesploro-group+is%3Aissue+is%3Aopen+label%3Alisting&type=issues) credits you once the list merges your entry. See [ways to contribute](https://github.com/esploro-group/.github/blob/main/notes/contributing-paths.md).
+- Once you have a merged contribution, a complete GitHub profile and your own profile picture, add yourself to **[Esploro talent](https://github.com/esploro-group/talent)**, the hub where organisations find people for the new era of financial work. Your page links your merged pull requests as proof of work.
+
+Contributions stay volunteer. Esploro doesn't broker work or take fees; organisations contact you directly.
+
 ## Style
 
 - British English, plain and precise. Short sentences. No marketing language.
