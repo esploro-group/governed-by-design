@@ -52,3 +52,11 @@
   roles: [technical-reviewer]
   volumes: [uk]
   chapters: [GOV-4, GOV-11]
+
+- github: NeonKern3l
+  name: NeonKern3l
+  credit_as: null
+  affiliation: null
+  roles: [code]
+  volumes: [uk]
+  chapters: [IMP-7]
