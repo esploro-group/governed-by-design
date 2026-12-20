@@ -100,3 +100,18 @@ def test_regex_fallback_used_when_presidio_missing(uk):
     # build_pii_detector falls back silently if presidio is not installed.
     clf = SafetyClassifier(pii_entities=uk.pii_entities)
     assert clf.pii is not None
+
+
+async def test_overlong_input_is_reported_not_silently_truncated(uk):
+    seen = []
+    clf = SafetyClassifier(
+        pii_entities=uk.pii_entities,
+        toxicity_fn=lambda text: seen.append(text) or {"label": "non-toxic", "score": 0.1},
+        max_message_chars=uk.max_message_chars,
+    )
+    result = await clf.classify("x" * (uk.max_message_chars + 500))
+    harmful = result["classifications"]["harmful_content"]
+    assert seen == ["x" * uk.max_message_chars]
+    assert harmful["truncated"] is True
+    assert harmful["input_chars"] == uk.max_message_chars + 500
+    assert harmful["max_message_chars"] == uk.max_message_chars

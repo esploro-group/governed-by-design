@@ -87,6 +87,7 @@ def build_services(settings: Settings) -> Services:
     safety = SafetyClassifier(
         pii_detector=build_pii_detector(profile.pii_entities, prefer_presidio=settings.use_presidio),
         toxicity_fn=toxicity,
+        max_message_chars=profile.max_message_chars,
     )
     policy: ToolPolicy = OpaToolPolicy(settings.opa_url) if settings.opa_url else LocalToolPolicy(profile)
     return Services(profile, safety, ModelRouter(), policy, LLMGateway(LLMConfig()))
