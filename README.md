@@ -107,6 +107,8 @@ Credit is printed in the book, not just kept in git history. Everyone whose cont
 - **Anonymous credit:** if your employer prefers it, you can be credited by role, for example "a model-risk lead at a UK bank". Contributors' views are their own.
 - **How credits are recorded:** credits come from [`contributors.yml`](contributors.yml) and each ledger's `verified_by`. They are frozen into each edition when it is cut.
 
+- **Get hired for it:** merged contributors can add themselves to [Esploro talent](https://github.com/esploro-group/talent), where organisations find people who have shipped esploro-group work.
+
 ## Licence
 
 The book text is [CC BY-NC-SA 4.0](LICENSE) and the code is [Apache-2.0](LICENSE-CODE).
