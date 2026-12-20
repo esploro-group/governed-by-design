@@ -17,4 +17,7 @@ def uk():
 
 @pytest.fixture
 def classifier(uk):
-    return SafetyClassifier(pii_detector=RegexPiiDetector(["EMAIL_ADDRESS", *uk.pii_entities]))
+    return SafetyClassifier(
+        pii_detector=RegexPiiDetector(["EMAIL_ADDRESS", *uk.pii_entities]),
+        max_message_chars=uk.max_message_chars,
+    )

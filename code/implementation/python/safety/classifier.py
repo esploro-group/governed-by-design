@@ -198,6 +198,8 @@ class SafetyClassifier:
         pii_entities: jurisdiction identifiers to detect (JurisdictionProfile.pii_entities).
         pii_detector: inject a detector (tests use RegexPiiDetector).
         toxicity_fn: callable text -> {"label": str, "score": float}; None disables.
+        max_message_chars: jurisdiction limit (JurisdictionProfile.max_message_chars);
+            toxicity input is cut to this length and the cut is reported, never silent.
     """
 
     def __init__(
@@ -205,9 +207,13 @@ class SafetyClassifier:
         pii_entities: Iterable[str] = (),
         pii_detector: Any | None = None,
         toxicity_fn: Callable[[str], dict] | None = None,
+        max_message_chars: int = 4000,
     ):
+        if max_message_chars <= 0:
+            raise ValueError("max_message_chars must be positive")
         self.pii = pii_detector or build_pii_detector(pii_entities)
         self.toxicity_fn = toxicity_fn
+        self.max_message_chars = max_message_chars
 
     @staticmethod
     def load_toxicity_model(model: str = "unitary/toxic-bert") -> Callable[[str], dict]:
@@ -261,13 +267,30 @@ class SafetyClassifier:
     def _check_toxicity(self, text: str) -> dict:
         if self.toxicity_fn is None:
             return {"detected": False, "confidence": 0.0, "model_available": False}
+        truncated = len(text) > self.max_message_chars
         try:
-            result = self.toxicity_fn(text[:2000])
+            result = self.toxicity_fn(text[: self.max_message_chars])
         except Exception as exc:  # noqa: BLE001
             log.error("toxicity_check_failed", error=str(exc))
-            return {"detected": False, "confidence": 0.0, "model_available": False, "error": type(exc).__name__}
+            return {
+                "detected": False,
+                "confidence": 0.0,
+                "model_available": False,
+                "error": type(exc).__name__,
+                "truncated": truncated,
+                "input_chars": len(text),
+                "max_message_chars": self.max_message_chars,
+            }
         detected = result["label"].lower() == "toxic" and result["score"] > 0.7
-        return {"detected": detected, "label": result["label"], "confidence": result["score"], "model_available": True}
+        return {
+            "detected": detected,
+            "label": result["label"],
+            "confidence": result["score"],
+            "model_available": True,
+            "truncated": truncated,
+            "input_chars": len(text),
+            "max_message_chars": self.max_message_chars,
+        }
 
     @staticmethod
     def _calculate_risk_score(classifications: dict) -> float:
