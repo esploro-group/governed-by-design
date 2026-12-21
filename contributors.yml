@@ -68,3 +68,11 @@
   roles: [code]
   volumes: [uk]
   chapters: [IMP-8]
+
+- github: techkayacodes
+  name: techkayacodes
+  credit_as: null
+  affiliation: null
+  roles: [code]
+  volumes: [uk]
+  chapters: [IMP-5, IMP-11]
