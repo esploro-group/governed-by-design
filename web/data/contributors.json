@@ -138,6 +138,23 @@
       ]
     },
     {
+      "display": "techkayacodes",
+      "anonymous": false,
+      "github": "techkayacodes",
+      "name": "techkayacodes",
+      "affiliation": null,
+      "roles": [
+        "code"
+      ],
+      "volumes": [
+        "uk"
+      ],
+      "chapters": [
+        "IMP-5",
+        "IMP-11"
+      ]
+    },
+    {
       "display": "강훈규",
       "anonymous": false,
       "github": "hunkyukang",
