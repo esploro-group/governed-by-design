@@ -2,7 +2,7 @@
 % edit tools.yml and run `make tools`.
 \chapter{Tools and Open-Source Projects}\label{app:tools}
 
-This appendix lists 31 open-source tools, protocols and published frameworks that can help implement the control objectives discussed in this book, grouped by control objective. They were chosen for their fit to the chapters, not for their popularity, and the list is not exhaustive. A listing is not an endorsement: check each tool's licence, maturity, support and security record against your firm's own standards before you rely on it. The Tooling boxes in the chapters point here.
+This appendix lists 32 open-source tools, protocols and published frameworks that can help implement the control objectives discussed in this book, grouped by control objective. They were chosen for their fit to the chapters, not for their popularity, and the list is not exhaustive. A listing is not an endorsement: check each tool's licence, maturity, support and security record against your firm's own standards before you rely on it. The Tooling boxes in the chapters point here.
 
 Licences and maturity are stated as at December 2026. Open-source projects change quickly, so check the project's own site for its current state.
 
@@ -121,6 +121,8 @@ Tool & What it helps with & Chapters & Licence \\
 \midrule
 \endhead
 \textbf{\href{https://inspect.aisi.org.uk/}{Inspect}}\newline {\footnotesize\url{https://inspect.aisi.org.uk/}} & Framework for writing and running evaluations of LLMs and agents, including tool use, with logged, reproducible results. \emph{Also:} adversarial testing and red teaming.\newline {\footnotesize\emph{Status:} Actively developed with frequent releases; pre-1.0 (0.3.x) version numbers.} & 4 & MIT \\
+\addlinespace
+\textbf{\href{https://github.com/esploro-group/regllm}{regllm}}\,\publishermark\newline {\footnotesize\url{https://github.com/esploro-group/regllm}} & Turns regulation text into cited fine-tuning and test data for the major fine-tuning services, keeps test records out of training files, and scores a tuned model's answers with one deterministic grader on citations, grounding and Yes/No verdicts. \emph{Also:} model inventory, validation and change control.\newline {\footnotesize\emph{Status:} Alpha (0.1.0), not on PyPI. It does not train or host models; a high score shows the model cites and repeats the source well, not that it is right about the law. Published by Esploro Group.} & 4 & MIT \\
 \addlinespace
 \bottomrule
 \end{longtable}

@@ -326,6 +326,19 @@ tools:
     status: Alpha (0.5.0), not yet on PyPI. The validation core is tested in CI; walk-forward fold scores are tuning scores and so optimistic (autoxgb issue 15).
     as_at: 2026-12
 
+  - id: regllm
+    name: regllm
+    url: https://github.com/esploro-group/regllm
+    licence: MIT
+    maintainer: Esploro Group
+    esploro: true
+    category: model-risk-and-validation
+    what: Turns regulation text into cited fine-tuning and test data for the major fine-tuning services, keeps test records out of training files, and scores a tuned model's answers with one deterministic grader on citations, grounding and Yes/No verdicts.
+    controls: [llm-evaluation, model-validation]
+    chapters: [GOV-4, IMP-15]
+    status: Alpha (0.1.0), not on PyPI. It does not train or host models; a high score shows the model cites and repeats the source well, not that it is right about the law.
+    as_at: 2026-12
+
   - id: evidently
     name: Evidently
     url: https://www.evidentlyai.com/
