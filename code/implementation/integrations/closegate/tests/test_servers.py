@@ -173,6 +173,30 @@ async def test_http_caller_tokens_reject_unauthenticated_requests():
     assert bad_auth.status_code == 401
 
 
+async def test_http_unauthenticated_mode_ignores_x_actor_id_and_cannot_approve():
+    """Without configured auth tokens, X-Actor-Id is ignored so nobody can claim to be human."""
+    gate = demo_gate()
+    server = payment_server(gate)
+    app = build_http_app(server, stateless_http=True)
+
+    async with server.session_manager.run():
+        async with _http_session(app, {}) as agent:
+            held = payload(await agent.call_tool(
+                "initiate_transfer",
+                {"from_account": "ACC-CURRENT-1", "to_account": "ACC-SAVINGS-1", "amount": "12000"},
+            ))
+        async with _http_session(app, {"X-Actor-Id": "human:ops-alice"}) as spoofed_human:
+            refused = payload(await spoofed_human.call_tool(
+                "approve_payment",
+                {"payment_id": held["payment_id"], "rationale": "spoofed unauthenticated header"},
+            ))
+
+    assert held["status"] == "pending_approval"
+    assert refused["policy"]["reason"] == "SOD_SAME_ACTOR"
+    assert all(r["actor_id"] != "human:ops-alice" for r in gate.audit.rows(held["payment_id"]))
+    assert gate.audit.rows(held["payment_id"])[-1]["actor_id"] == "llm:payment-agent"
+
+
 async def test_http_service_token_with_x_actor_id_header():
     """Service bearer token + X-Actor-Id matches closegate's own HTTP gateway contract."""
     gate = demo_gate()
@@ -271,3 +295,7 @@ def test_parse_caller_tokens_formats_and_validation():
         parse_caller_tokens("t1=unprefixed")
     with pytest.raises(ValueError):
         parse_caller_tokens("malformed_entry")
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_caller_tokens("t1=llm:agent, t1=human:alice")
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_caller_tokens('{"t1": "llm:agent", "t1": "human:alice"}')

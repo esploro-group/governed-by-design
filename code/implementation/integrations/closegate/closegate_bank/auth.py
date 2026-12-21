@@ -12,10 +12,12 @@ Identity is bound to the transport, never to a tool argument:
          closegate's own transport contract for a trusted gateway/proxy behind a
          shared service token.
       3. MCP SDK v2 OAuth (`get_access_token()`): when a `TokenVerifier` is
-         attached to `MCPServer`, the verified token's `subject` (or `client_id`)
-         provides the caller identity.
-      4. Unauthenticated loopback/proxy fallback: reads `X-Actor-Id` if sent,
-         validating its actor-kind prefix before passing it to the gate.
+         attached to `MCPServer`, the verified token's `subject` (or `client_id`,
+         prefixed with `human:`, `llm:`, or `engine:`) provides the caller
+         identity.
+      4. Unauthenticated mode (neither `GBD_CALLER_TOKENS` nor
+         `GBD_MCP_AUTH_TOKEN` set): fails closed by ignoring `X-Actor-Id` and
+         using the process fallback actor (`GBD_ACTOR_ID` / default agent).
 """
 
 from __future__ import annotations
@@ -76,16 +78,29 @@ def resolve_actor_id(fallback: ActorProvider) -> str:
     return fallback()
 
 
+def _load_json_no_duplicates(text: str) -> object:
+    def _reject_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = {}
+        for key, value in pairs:
+            normalized = str(key).strip()
+            if normalized in result:
+                raise ValueError("GBD_CALLER_TOKENS contains a duplicate token")
+            result[normalized] = value
+        return result
+
+    return json.loads(text, object_pairs_hook=_reject_duplicates)
+
+
 def parse_caller_tokens(raw: str | None) -> dict[str, str]:
     """Parse `GBD_CALLER_TOKENS` from JSON object or `token=actor_id,...` pairs."""
     if not raw or not raw.strip():
         return {}
     text = raw.strip()
     if text.startswith("{"):
-        parsed = json.loads(text)
+        parsed = _load_json_no_duplicates(text)
         if not isinstance(parsed, dict):
             raise ValueError("GBD_CALLER_TOKENS JSON must be an object mapping token -> actor_id")
-        mapping = {str(k).strip(): str(v).strip() for k, v in parsed.items()}
+        mapping = {k: str(v).strip() for k, v in parsed.items()}
     else:
         mapping = {}
         for item in text.split(","):
@@ -93,9 +108,13 @@ def parse_caller_tokens(raw: str | None) -> dict[str, str]:
             if not entry:
                 continue
             token, sep, actor_id = entry.partition("=")
-            if not sep or not token.strip() or not actor_id.strip():
+            tok = token.strip()
+            actor = actor_id.strip()
+            if not sep or not tok or not actor:
                 raise ValueError(f"Invalid GBD_CALLER_TOKENS entry: {entry!r} (expected token=actor_id)")
-            mapping[token.strip()] = actor_id.strip()
+            if tok in mapping:
+                raise ValueError("GBD_CALLER_TOKENS contains a duplicate token")
+            mapping[tok] = actor
 
     for token, actor_id in mapping.items():
         if not token:
@@ -193,16 +212,10 @@ class CallerIdentityMiddleware:
                 response = JSONResponse({"error": "invalid_actor", "detail": str(exc)}, status_code=400)
                 await response(scope, receive, send)
                 return
-        else:
-            raw_actor = (headers.get("x-actor-id") or "").strip()
-            if raw_actor:
-                try:
-                    derive_actor_kind(raw_actor)
-                except ValueError as exc:
-                    response = JSONResponse({"error": "invalid_actor", "detail": str(exc)}, status_code=400)
-                    await response(scope, receive, send)
-                    return
-                actor_id = raw_actor
+        # When neither caller_tokens nor auth_token is configured, fail closed:
+        # ignore any client-supplied X-Actor-Id header so callers remain bound
+        # to the server's fallback actor (e.g. llm:payment-agent) and cannot
+        # claim to be a human approver.
 
         token = set_actor_id(actor_id)
         try:

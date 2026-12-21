@@ -48,19 +48,27 @@ Or, from `code/implementation`, as a container on `http://localhost:8090/mcp`
 docker compose --profile closegate up --build closegate-mcp
 ```
 
-Over Streamable HTTP, each request carries its own authenticated caller identity
-into closegate and the audit log:
+In the default container (with neither `GBD_CALLER_TOKENS` nor
+`GBD_MCP_AUTH_TOKEN` set), Streamable HTTP fails closed: any client-supplied
+`X-Actor-Id` header is ignored and every HTTP caller acts as `llm:payment-agent`,
+so nobody can approve a payment through it.
+
+To pass per-caller identity over Streamable HTTP into closegate and the audit log,
+configure one of the authenticated modes:
 
 - **Per-caller bearer tokens (`GBD_CALLER_TOKENS`)**: maps each caller's bearer
   token directly to a prefixed actor ID (`human:*`, `llm:*`, or `engine:*`), as
-  a JSON object or comma-separated `token=actor_id` list. Any client-supplied
-  `X-Actor-Id` header is ignored, so callers cannot impersonate another actor.
+  a JSON object or comma-separated `token=actor_id` list. Duplicate tokens are
+  rejected, and any client-supplied `X-Actor-Id` header is ignored so callers
+  cannot impersonate another actor.
 - **Service bearer token (`GBD_MCP_AUTH_TOKEN`) + `X-Actor-Id`**: matches
   closegate's own transport contract for a trusted gateway or proxy behind a
   shared bearer token; every request must carry a valid `X-Actor-Id`.
 - **OAuth (`TokenVerifier`)**: when an MCP SDK v2 `TokenVerifier` is attached to
   the server, `resolve_actor_id` reads the verified token's `subject` (or
-  `client_id`).
+  `client_id`) and validates it with `derive_actor_kind`. Because a standard
+  IdP's `sub` claim has no `human:`/`llm:`/`engine:` prefix, the verifier must
+  issue prefixed subjects or map IdP claims into prefixed actor IDs.
 
 ```bash
 # Example: distinct tokens for the payment agent and a human approver
