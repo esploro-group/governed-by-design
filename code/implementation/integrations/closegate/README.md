@@ -20,6 +20,7 @@ closegate/
 │   ├── policy.py           # bank_policy.yaml + jurisdiction profile -> closegate PolicyConfig
 │   ├── gate.py             # platform limits, then closegate's gate; tiers; payment runs; KYC
 │   ├── audit.py            # append-only audit table; rows quote the rule that decided
+│   ├── auth.py             # per-caller identity middleware and actor resolution
 │   └── servers.py          # MCP servers (SDK v2) for the payment and KYC agents
 ├── tests/                  # offline; real closegate-policy
 ├── Dockerfile              # for the opt-in compose profile
@@ -47,10 +48,33 @@ Or, from `code/implementation`, as a container on `http://localhost:8090/mcp`
 docker compose --profile closegate up --build closegate-mcp
 ```
 
-In the container, every HTTP caller acts as `llm:payment-agent`, so nobody can
-approve a payment through it. A real deployment binds the actor to the
-caller's authentication (OAuth for Streamable HTTP, IMP-11); closegate's own
-server reads an `X-Actor-Id` header set behind a bearer token.
+In the default container (with neither `GBD_CALLER_TOKENS` nor
+`GBD_MCP_AUTH_TOKEN` set), Streamable HTTP fails closed: any client-supplied
+`X-Actor-Id` header is ignored and every HTTP caller acts as `llm:payment-agent`,
+so nobody can approve a payment through it.
+
+To pass per-caller identity over Streamable HTTP into closegate and the audit log,
+configure one of the authenticated modes:
+
+- **Per-caller bearer tokens (`GBD_CALLER_TOKENS`)**: maps each caller's bearer
+  token directly to a prefixed actor ID (`human:*`, `llm:*`, or `engine:*`), as
+  a JSON object or comma-separated `token=actor_id` list. Duplicate tokens are
+  rejected, and any client-supplied `X-Actor-Id` header is ignored so callers
+  cannot impersonate another actor.
+- **Service bearer token (`GBD_MCP_AUTH_TOKEN`) + `X-Actor-Id`**: matches
+  closegate's own transport contract for a trusted gateway or proxy behind a
+  shared bearer token; every request must carry a valid `X-Actor-Id`.
+- **OAuth (`TokenVerifier`)**: when an MCP SDK v2 `TokenVerifier` is attached to
+  the server, `resolve_actor_id` reads the verified token's `subject` (or
+  `client_id`) and validates it with `derive_actor_kind`. Because a standard
+  IdP's `sub` claim has no `human:`/`llm:`/`engine:` prefix, the verifier must
+  issue prefixed subjects or map IdP claims into prefixed actor IDs.
+
+```bash
+# Example: distinct tokens for the payment agent and a human approver
+GBD_CALLER_TOKENS='agent-tok=llm:payment-agent,alice-tok=human:ops-alice' \
+  MCP_TRANSPORT=streamable-http python -m closegate_bank.servers payments
+```
 
 ## What happens to a payment
 
@@ -77,7 +101,7 @@ server, not in the prompt.
 | Never auto-confirm types | international payments: `STRATEGY_REQUIRES_HUMAN` | `test_international_payment_is_never_auto_released` |
 | Tiers T0 to T3 | each tool is registered with `closegate_policy.tiers.register_tool`; the tier is in the tool's MCP `_meta` | `test_tools_carry_closegate_tiers`, `test_tools_publish_their_tier` |
 | Two distinct humans (T3) | business payment runs use closegate's `PAYMENT_RUN_FSM`: requestor, approver and payer are three different people | `test_payment_run_needs_three_distinct_people` |
-| Identity from the transport | `actor_from_id` requires a `human:`, `llm:` or `engine:` prefix; no tool takes an actor | `test_identity_needs_a_known_prefix` |
+| Identity from the transport | `actor_from_id` requires a `human:`, `llm:` or `engine:` prefix; no tool takes an actor; Streamable HTTP binds per-caller identity via bearer tokens or `X-Actor-Id` | `test_identity_needs_a_known_prefix`, `test_http_per_caller_bearer_tokens_end_to_end` |
 | Audit row cites the policy | every row has `reason`, `rule_text`, `rule_source` (a JSON pointer into `bank_policy.yaml` or the jurisdiction profile) and the policy file's SHA-256; UPDATE and DELETE are refused | `test_materiality_routes_to_a_human`, `test_audit_log_is_append_only` |
 
 KYC (IMP-22) goes through the same gate. A customer sees only their own
