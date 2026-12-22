@@ -115,6 +115,22 @@ class CodeIsNotCleanedTest(unittest.TestCase):
         self.assertNotIn("\x00", out)
 
 
+class ListingEdgesTest(unittest.TestCase):
+    # Issue #187: only blank lines are trimmed; the first line's indentation stays.
+    def test_first_line_indentation_is_kept(self):
+        body = "    return value\n  # dedented comment\n"
+        for env, opt in (("lstlisting", "[language=Python]"), ("verbatim", "")):
+            with self.subTest(env=env):
+                out = convert(f"\\begin{{{env}}}{opt}\n{body}\\end{{{env}}}\n")
+                self.assertIn("\n    return value\n  # dedented comment\n```", out)
+
+    def test_leading_and_trailing_blank_lines_are_removed(self):
+        out = convert(
+            "\\begin{verbatim}\n\n   \n    indented: 1\nlast: 2\n\n  \n\\end{verbatim}\n"
+        )
+        self.assertIn("```\n    indented: 1\nlast: 2\n```", out)
+
+
 class ProseIsStillCleanedTest(unittest.TestCase):
     def test_prose_around_code(self):
         out = convert(
