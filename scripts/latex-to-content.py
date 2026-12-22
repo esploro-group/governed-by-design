@@ -204,7 +204,14 @@ class LatexToMarkdownConverter:
         pattern = r'\\begin\{verbatim\}(.*?)\\end\{verbatim\}'
 
         def convert_code(match):
-            code = match.group(1).strip()
+            # Drop blank lines at the start and end only. A plain strip()
+            # would also remove the first line's indentation (issue #187).
+            lines = match.group(1).split('\n')
+            while lines and not lines[0].strip():
+                lines.pop(0)
+            while lines and not lines[-1].strip():
+                lines.pop()
+            code = '\n'.join(lines)
             # Try to detect language
             lang = self._detect_language(code)
             return f'\n```{lang}\n{code}\n```\n'
