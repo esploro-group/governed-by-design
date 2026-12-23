@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Read SERIES.md first. A volume is a governance book for the jurisdiction plus short annexes to the core architecture and implementation books. Proposals already exist for eu, sg, in, us, hk, au and ae in `proposals/`. A proposal is accepted once a jurisdiction editor is found (GOVERNANCE.md).
+        Read SERIES.md first. A volume is a governance book for the jurisdiction plus short annexes to the core architecture and implementation books. Proposals already exist for eu, sg, in, us, hk, au, ae, kr and nz in `proposals/`. A proposal is accepted once a jurisdiction editor is found (GOVERNANCE.md).
   - type: input
     id: jurisdiction
     attributes:
