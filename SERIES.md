@@ -39,6 +39,8 @@ Each planned volume has a proposal in [`proposals/`](proposals/) and an entry in
 | `hk` | Hong Kong Banking | Hong Kong SAR | proposed | [proposals/hk.md](proposals/hk.md) |
 | `au` | Australian Financial Services | Australia | proposed | [proposals/au.md](proposals/au.md) |
 | `ae` | UAE Financial Services (ADGM, DIFC, CBUAE) | United Arab Emirates | proposed | [proposals/ae.md](proposals/ae.md) |
+| `kr` | Korean Financial Services | South Korea | proposed | [proposals/kr.md](proposals/kr.md) |
+| `nz` | New Zealand Financial Services | New Zealand | proposed | [proposals/nz.md](proposals/nz.md) |
 
 The UAE volume covers three regimes: the Central Bank of the UAE onshore, and the two financial free zones, ADGM (regulated by the FSRA) and DIFC (regulated by the DFSA).
 

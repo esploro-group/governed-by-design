@@ -76,3 +76,17 @@ volumes:
     status: proposed
     jurisdiction_editor: null
     proposal: proposals/ae.md
+
+  - id: kr
+    title: "Korean Financial Services"
+    jurisdiction: South Korea
+    status: proposed
+    jurisdiction_editor: null
+    proposal: proposals/kr.md
+
+  - id: nz
+    title: "New Zealand Financial Services"
+    jurisdiction: New Zealand
+    status: proposed
+    jurisdiction_editor: null
+    proposal: proposals/nz.md

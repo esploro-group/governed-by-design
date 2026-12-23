@@ -22,6 +22,8 @@ anyone writes chapters, and it is where a jurisdiction editor starts.
 | Hong Kong | [hk.md](hk.md) | proposed |
 | Australia | [au.md](au.md) | proposed |
 | United Arab Emirates | [ae.md](ae.md) | proposed |
+| South Korea | [kr.md](kr.md) | proposed |
+| New Zealand | [nz.md](nz.md) | proposed |
 
 Volume status is recorded in `series.yml` at the repository root. A volume moves through
 these statuses: `proposed`, `outline`, `draft`, `in-review`, `verified`, `published`.

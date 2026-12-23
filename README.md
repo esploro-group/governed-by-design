@@ -96,6 +96,8 @@ The *Architecture & Strategy* and *Implementation & Operations* books are writte
 | 🇭🇰 Hong Kong | Proposed | HKMA ART framework, SFC circulars, PDPO | [Proposal](proposals/hk.md) · [#21](https://github.com/esploro-group/governed-by-design/issues/21) |
 | 🇦🇺 Australia | Proposed | APRA CPS 230 and CPS 234, the AI letter, Privacy Act ADM duty | [Proposal](proposals/au.md) · [#26](https://github.com/esploro-group/governed-by-design/issues/26) |
 | 🇦🇪 UAE | Proposed | CBUAE, DFSA and DIFC Regulation 10, ADGM | [Proposal](proposals/ae.md) · [#31](https://github.com/esploro-group/governed-by-design/issues/31) |
+| 🇰🇷 South Korea | Proposed | AI Basic Act, FSC AI Guidelines, PIPA automated-decision rights, responsibility map | [Proposal](proposals/kr.md) · [#206](https://github.com/esploro-group/governed-by-design/issues/206) |
+| 🇳🇿 New Zealand | Proposed | Deposit Takers Act standards, BS11, CoFI, Privacy Act 2020 | [Proposal](proposals/nz.md) · [#207](https://github.com/esploro-group/governed-by-design/issues/207) |
 
 The anchor texts are mapped in each proposal; some are still marked unverified there. Sector volumes on [insurance](https://github.com/esploro-group/governed-by-design/issues/36), [payments](https://github.com/esploro-group/governed-by-design/issues/37) and [capital markets](https://github.com/esploro-group/governed-by-design/issues/38) are proposed too. A volume moves forward when it has a jurisdiction editor and two practitioners to review its outline.
 
