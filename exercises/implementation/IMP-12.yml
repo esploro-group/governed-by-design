@@ -61,22 +61,22 @@ exercises:
       | `completed` | `finish_reason` is `stop` | 0.2 |
       | `adequate_length` | at least 50 characters | 0.1 |
 
-      A response passes if its score is at least 0.7 (the default threshold). `should_upgrade` returns true when a non-complex tier's response does not pass.
+      A response passes if its score is at least 0.7 (the default threshold) and it fails neither `not_refused` nor `not_unknown`: a refusal or an "I don't know" always fails, whatever the score. `should_upgrade` returns true when a non-complex tier's response does not pass.
 
       1. Append to `code/implementation/python/tests/test_routing.py` (it has a `router` fixture):
          - a parametrised test that checks the tier for these five queries: "What's my balance?" (simple), "Can I see the balance on my joint account please" (simple), "Please compare my two savings accounts" (medium), "Explain why my payment failed" (medium), "Compare the difference between fixed and tracker mortgages" (complex);
-         - a parametrised test that the replies "I cannot help with that." and "I don't know", each with `finish_reason` `stop`, score 0.7 and cause an upgrade from the simple tier.
+         - a parametrised test that the replies "I'm unable to help with that." and "I can't help with that.", each with `finish_reason` `stop`, cause an upgrade from the simple tier.
       2. Run the file and explain, using the table, why the second test fails.
-      3. Change `assess_quality` so that a refusal or an "I don't know" always fails the gate, whatever the score. Run the file again and confirm that every existing test still passes.
+      3. Change `assess_quality` so that these phrasings also count as refusals. Run the file again and confirm that every existing test still passes, including the test that a refusal scoring exactly 0.7 fails the gate.
       4. Give one reason why sending every refusal to a bigger model might *not* be what you want.
     hints:
-      - "Work out 'I cannot help with that.' by hand: which checks pass?"
-      - "`checks[name][0]` is the pass or fail flag for each check."
+      - "Work out 'I can't help with that.' by hand: which checks pass, and what text does `not_refused` look for?"
+      - "A tuple of refusal phrases and `any(...)` keeps the check on one line."
     answer: |
       Tests, appended to `tests/test_routing.py`:
 
       ```python
-      # --- IMP-12 lab: tier selection and a refusal that slips through ----------
+      # --- IMP-12 lab: tier selection and refusals the gate misses ---------------
       @pytest.mark.parametrize("query,expected", [
           ("What's my balance?", "simple"),
           ("Can I see the balance on my joint account please", "simple"),
@@ -88,38 +88,35 @@ exercises:
           assert router.route(query)["complexity"] == expected
 
 
-      @pytest.mark.parametrize("content", ["I cannot help with that.", "I don't know"])
-      def test_refusal_or_unknown_from_small_model_is_upgraded(content):
+      @pytest.mark.parametrize("content", ["I'm unable to help with that.", "I can't help with that."])
+      def test_other_refusal_phrasings_are_upgraded(content):
           gate = QualityGate()
           answer = {"content": content, "finish_reason": "stop"}
-          assert gate.assess_quality(answer)["score"] == pytest.approx(0.7)   # meets the 0.7 threshold
           assert gate.should_upgrade(answer, "simple")
       ```
 
-      Before the fix: `2 failed, 14 passed`. The tier tests pass, and both upgrade cases fail. "I cannot help with that." passes `not_empty` (0.3), `not_unknown` (0.2) and `completed` (0.2), so it scores 0.7. It fails only `not_refused` and `adequate_length`. 0.7 meets the 0.7 threshold, so the gate passes a refusal. "I don't know" scores 0.7 the same way.
+      Before the fix: `2 failed, 16 passed`. The tier tests pass, and both refusal cases fail. "I can't help with that." passes `not_empty` (0.3), `not_unknown` (0.2), `not_refused` (0.2) and `completed` (0.2), so it scores 0.9 and fails only `adequate_length`. `not_refused` looks only for "i cannot", so the gate does not see a refusal, and 0.9 is above the threshold. "I'm unable to help with that." scores 0.9 the same way.
 
-      Fix, in `assess_quality`:
+      Fix, in `QualityGate`:
 
       ```python
-              score = round(sum(w for ok, w in checks.values() if ok), 4)
-              hard_fail = not (checks["not_refused"][0] and checks["not_unknown"][0])
-              return {
-                  "score": score,
-                  "passed": score >= self.threshold and not hard_fail,
+          REFUSAL_MARKERS = ("i cannot", "i can't", "i'm unable to", "i am unable to")
+          ...
+                  "not_refused": (not any(m in content.lower() for m in self.REFUSAL_MARKERS), 0.2),
       ```
 
-      After the fix: `16 passed`, including the existing `test_quality_gate_upgrades_poor_answer`.
+      After the fix: `18 passed`, including the existing `test_quality_gate_upgrades_poor_answer` and the boundary test for a refusal scoring 0.7. Because the hard-fail rule reads the `not_refused` check, the new phrasings fail the gate whatever their score. Real replies may use a typographic apostrophe (’), so a production list needs those variants too, or a normalisation step first.
 
       Why you might not want this: some refusals are *correct*. "I cannot give investment advice" or a refusal of an out-of-scope or manipulative request should not be retried on a more capable (and more expensive) model, which might be talked into answering. A refinement is to send refusals on in-scope intents for upgrade, and leave refusals of out-of-scope or blocked intents alone. Track escalation rates either way.
 
-      Note: the chapter's listing escalates a failed response straight to the complex tier and uses different heuristics. The companion code moves up one tier (simple to medium, medium to complex). This exercise follows the code.
+      The companion code moves a failed response up one tier (simple to medium, medium to complex), as the chapter's listing shows.
     references:
       - "IMP-12 §Quality Gates"
       - "IMP-12 §Implementing Classification"
     lab:
       path: code/implementation/python/routing/router.py
       run: "cd code/implementation/python && pytest -q tests/test_routing.py"
-      goal: "The tier tests pass, the refusal tests fail because 0.7 meets the threshold, and they pass once refusals are made a hard fail (16 passed)."
+      goal: "The tier tests pass, the new refusal tests fail because the gate looks only for \"i cannot\", and they pass once the other phrasings count as refusals (18 passed)."
       requires: [python]
 
   - id: imp-12-ex3

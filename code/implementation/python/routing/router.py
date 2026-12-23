@@ -186,9 +186,15 @@ class QualityGate:
             "adequate_length": (len(content) >= min_chars, 0.1),
         }
         score = round(sum(w for ok, w in checks.values() if ok), 4)
+        # A refusal or an "I don't know" is a hard failure: the other checks
+        # (not empty, completed, adequate length) can still add up to the
+        # threshold, which previously let a refusal scoring exactly 0.7 pass
+        # at a threshold of 0.7. No combination of passing checks may offset
+        # that, so check it separately from the weighted score.
+        hard_fail = not (checks["not_refused"][0] and checks["not_unknown"][0])
         return {
             "score": score,
-            "passed": score >= self.threshold,
+            "passed": score >= self.threshold and not hard_fail,
             "failed_checks": [name for name, (ok, _) in checks.items() if not ok],
         }
 

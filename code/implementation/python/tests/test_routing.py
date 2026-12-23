@@ -54,3 +54,17 @@ def test_quality_gate_upgrades_poor_answer():
     assert not gate.should_upgrade({"content": "x" * 80, "finish_reason": "stop"}, "simple")
     assert not gate.should_upgrade({"content": "", "finish_reason": "length"}, "complex")
     assert gate.get_upgrade_complexity("simple") == "medium"
+
+
+# Regression test for #145: a refusal or an "I don't know" that otherwise
+# passes `not_empty`, `completed` and (sometimes) `adequate_length` scores
+# exactly the 0.7 default threshold. A `>=` boundary check let it through
+# unescalated even though it is a refusal; it must always fail the gate.
+@pytest.mark.parametrize("content", ["I cannot help with that.", "I don't know"])
+def test_refusal_or_unknown_at_threshold_boundary_fails_gate(content):
+    gate = QualityGate()
+    answer = {"content": content, "finish_reason": "stop"}
+    assessment = gate.assess_quality(answer)
+    assert assessment["score"] == pytest.approx(0.7)  # meets the threshold on points alone
+    assert not assessment["passed"]
+    assert gate.should_upgrade(answer, "simple")

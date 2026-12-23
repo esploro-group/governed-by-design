@@ -50,16 +50,16 @@ The companion \texttt{QualityGate} in \texttt{code/\allowbreak{}implementation/\
 \bottomrule
 \end{tabularx}}\par\smallskip
 
-A response passes if its score is at least 0.7 (the default threshold). \texttt{should\_\allowbreak{}upgrade} returns true when a non-complex tier's response does not pass.
+A response passes if its score is at least 0.7 (the default threshold) and it fails neither \texttt{not\_\allowbreak{}refused} nor \texttt{not\_\allowbreak{}unknown}: a refusal or an ``I don't know'' always fails, whatever the score. \texttt{should\_\allowbreak{}upgrade} returns true when a non-complex tier's response does not pass.
 
 \begin{enumerate}
 \item Append to \texttt{code/\allowbreak{}implementation/\allowbreak{}python/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}routing.\allowbreak{}py} (it has a \texttt{router} fixture):\begin{itemize}
 \item a parametrised test that checks the tier for these five queries: ``What's my balance?'' (simple), ``Can I see the balance on my joint account please'' (simple), ``Please compare my two savings accounts'' (medium), ``Explain why my payment failed'' (medium), ``Compare the difference between fixed and tracker mortgages'' (complex);
-\item a parametrised test that the replies ``I cannot help with that.'' and ``I don't know'', each with \texttt{finish\_\allowbreak{}reason} \texttt{stop}, score 0.7 and cause an upgrade from the simple tier.
+\item a parametrised test that the replies ``I'm unable to help with that.'' and ``I can't help with that.'', each with \texttt{finish\_\allowbreak{}reason} \texttt{stop}, cause an upgrade from the simple tier.
 \end{itemize}
 
 \item Run the file and explain, using the table, why the second test fails.
-\item Change \texttt{assess\_\allowbreak{}quality} so that a refusal or an ``I don't know'' always fails the gate, whatever the score. Run the file again and confirm that every existing test still passes.
+\item Change \texttt{assess\_\allowbreak{}quality} so that these phrasings also count as refusals. Run the file again and confirm that every existing test still passes, including the test that a refusal scoring exactly 0.7 fails the gate.
 \item Give one reason why sending every refusal to a bigger model might \emph{not} be what you want.
 \end{enumerate}
 
@@ -68,7 +68,7 @@ A response passes if its score is at least 0.7 (the default threshold). \texttt{
 \begin{Verbatim}[fontsize=\small,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{codeframe},framesep=2mm]
 cd code/implementation/python && pytest -q tests/test_routing.py
 \end{Verbatim}
-\exercisefield{Goal} The tier tests pass, the refusal tests fail because 0.7 meets the threshold, and they pass once refusals are made a hard fail (16 passed).\par
+\exercisefield{Goal} The tier tests pass, the new refusal tests fail because the gate looks only for ``i cannot'', and they pass once the other phrasings count as refusals (18 passed).\par
 \exercisefield{Needs} python\par
 \exercisefield{No local set-up} open the repository in GitHub Codespaces, \url{https://codespaces.new/esploro-group/governed-by-design?quickstart=1}\par
 
