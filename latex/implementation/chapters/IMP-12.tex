@@ -18,50 +18,74 @@ The router needs to understand query complexity before selecting a model. Severa
 
 \textbf{Query length}: Longer queries often involve more complex requests. A fifty-word query explaining a disputed transaction needs more reasoning than a three-word balance check.
 
-\textbf{Complexity indicators}: Words like ``explain'', ``compare'', ``analyse'', ``comprehensive'', or ``detailed'' suggest the customer wants thorough treatment.
+\textbf{Complexity indicators}: Words like ``explain'', ``compare'', ``analyse'', ``what if'', or ``detailed'' suggest the customer wants thorough treatment.
 
 \textbf{Context volume}: Queries requiring extensive context (many retrieved documents, long conversation history) benefit from models with larger context windows and stronger reasoning.
 
-\textbf{Intent type}: Some intents are inherently complex. Complaints typically need nuanced handling. Balance queries are straightforward.
+\textbf{Intent type}: Some intents are inherently complex. Complaints typically need nuanced handling. Balance queries are straightforward, and short routine requests can be recognised directly.
 
 \subsection{Implementing Classification}\label{implementing-classification}
 
 \begin{verbatim}
 # Fragment; runnable version: code/implementation/python/routing/router.py
-class QueryComplexityClassifier:
-    def __init__(self):
-        self.complexity_indicators = {
-            "explain", "compare", "analyze", "analyse", "comprehensive",
-            "detailed", "difference between", "pros and cons", "why"
-        }
+class Complexity(StrEnum):
+    SIMPLE = "simple"
+    MEDIUM = "medium"
+    COMPLEX = "complex"
 
-    def classify(
-        self,
-        query: str,
-        context_docs: int = 0
-    ) -> ComplexityLevel:
-        word_count = len(query.split())
-        query_lower = query.lower()
 
-        has_complexity_indicators = any(
-            indicator in query_lower
-            for indicator in self.complexity_indicators
-        )
+class ModelRouter:
+    COMPLEX_INDICATORS = {
+        "explain": 0.3,
+        "compare": 0.4,
+        "analyse": 0.5,
+        "detailed": 0.3,
+        "why": 0.2,
+        "what if": 0.4,
+        "difference between": 0.4,
+        # ... more phrases in the file
+    }
 
-        # Simple: short queries without complexity markers
-        if word_count < 10 and not has_complexity_indicators:
-            return ComplexityLevel.SIMPLE
+    # Whole-phrase matches for short, routine intents.
+    SIMPLE_PATTERNS = [
+        r"^what('s| is) my balance\??$",
+        r"^show (my )?(recent )?transactions\??$",
+        r"^(yes|no|ok|okay|thanks|thank you|hello|hi|help)[.!?]*$",
+    ]
 
-        # Complex: long queries, many docs, or complexity markers
-        if (word_count > 50 or
-            context_docs > 5 or
-            has_complexity_indicators):
-            return ComplexityLevel.COMPLEX
+    def _classify(self, query: str, context: dict,
+                  tokens: int) -> tuple[Complexity, list[str]]:
+        q = query.strip().lower()
+        if any(re.match(p, q) for p in self.SIMPLE_PATTERNS):
+            return Complexity.SIMPLE, ["matched routine intent"]
 
-        return ComplexityLevel.MEDIUM
+        score, signals = 0.0, []
+        for phrase, weight in self.COMPLEX_INDICATORS.items():
+            if re.search(rf"\b{re.escape(phrase)}\b", q):
+                score += weight
+                signals.append(f"keyword '{phrase}'")
+        if tokens > 500:
+            score += 0.3
+            signals.append("long query")
+        elif tokens > 200:
+            score += 0.1
+        if len(context.get("retrieved_docs", [])) > 5:
+            score += 0.3
+            signals.append("many retrieved documents")
+        if len(context.get("history", [])) > 5:
+            score += 0.2
+            signals.append("long conversation")
+
+        if score >= 0.6:
+            return Complexity.COMPLEX, signals
+        if score >= 0.3 or tokens > 100:
+            return Complexity.MEDIUM, signals
+        return Complexity.SIMPLE, signals
 \end{verbatim}
 
-This heuristic approach works well as a starting point. As you collect data on routing decisions and outcomes, you can train a machine learning model on labelled examples for more accurate classification.
+A routine request that matches a pattern goes straight to the simple tier. Everything else is scored: each keyword found adds its weight, and long queries, many retrieved documents and long conversations add more. A score of 0.6 or more is complex, and 0.3 or more (or a query over about 100 tokens) is medium. The signals that fired are returned with the decision, so every routing choice can be explained to a reviewer. The weights and thresholds are starting points: tune them on your own traffic and evaluation set (Chapter~\ref{ch:15}).
+
+This rule-based approach works well as a starting point. As you collect data on routing decisions and outcomes, you can train a machine learning model on labelled examples for more accurate classification.
 
 \begin{warning}
 Simple heuristics can be gamed. An attacker might craft a short, simple-looking query that actually requires complex reasoning, causing the router to select an inadequate model. Defence in depth means the quality gate (discussed below) should catch these cases.
@@ -69,43 +93,75 @@ Simple heuristics can be gamed. An attacker might craft a short, simple-looking 
 
 \section{Model Configuration}\label{model-configuration}
 
-Define a model configuration for each complexity level. Model names and prices change more often than code, so keep them in configuration rather than in the router:
+Define a model configuration for each complexity level. Model names and prices change more often than code, so keep them in configuration rather than in the router. The companion code reads each tier's model id from an environment variable and treats prices as optional, because they differ by contract:
 
 \begin{verbatim}
-# Fragment: illustrative, not compiled.
-# Example model-tier configuration. Model names are placeholders;
-# take prices from the provider's current price list and record
-# the date you checked them.
-routing:
-  tiers:
-    simple:  { model: "provider/small-model",  max_tokens: 500 }
-    medium:  { model: "provider/medium-model", max_tokens: 1000 }
-    complex: { model: "provider/large-model",  max_tokens: 2000 }
-  pricing:
-    source: "provider price list"
-    checked_on: "YYYY-MM-DD"
+# Fragment; runnable version: code/implementation/python/routing/router.py
+@dataclass(frozen=True)
+class ModelTier:
+    model: str
+    max_tokens: int
+    # Optional: price per 1,000 tokens in your billing currency,
+    # from your contract.
+    cost_per_1k_input: float | None = None
+    cost_per_1k_output: float | None = None
+    supports_tools: bool = True
+
+
+def default_tiers() -> dict[Complexity, ModelTier]:
+    # Tier -> model ids from environment, with neutral placeholders.
+    return {
+        Complexity.SIMPLE: ModelTier(
+            os.getenv("MODEL_TIER_SIMPLE", "small-model"), 300),
+        Complexity.MEDIUM: ModelTier(
+            os.getenv("MODEL_TIER_MEDIUM", "medium-model"), 800),
+        Complexity.COMPLEX: ModelTier(
+            os.getenv("MODEL_TIER_COMPLEX", "large-model"), 1500),
+    }
 \end{verbatim}
 
-The router then receives the tiers it should use:
+The router then receives the tiers it should use, or falls back to the defaults:
 
 \begin{verbatim}
 # Fragment; runnable version: code/implementation/python/routing/router.py
 class ModelRouter:
-    def __init__(self, tiers: dict[ComplexityLevel, ModelConfig]):
+    def __init__(
+        self,
+        tiers: dict[Complexity, ModelTier] | None = None,
+        token_counter: Callable[[str], int] = approx_token_count,
+    ):
         # Tiers are loaded from configuration, not hard-coded.
-        self.classifier = QueryComplexityClassifier()
-        self.configs = tiers
+        self.tiers = tiers or default_tiers()
+        self.count_tokens = token_counter
 
-    def route(self, query: str, context_docs: int = 0) -> ModelConfig:
-        complexity = self.classifier.classify(query, context_docs)
+    def route(self, query: str, context: dict | None = None,
+              require_tools: bool = False) -> dict:
+        context = context or {}
+        with ROUTING_LATENCY.time():
+            query_tokens = self.count_tokens(query)
+            context_tokens = self._count_context_tokens(context)
+            complexity, signals = self._classify(
+                query, context, query_tokens)
+            tier = self.tiers[complexity]
+            if require_tools and not tier.supports_tools:
+                complexity, tier = self._next_tool_capable(complexity)
+                signals.append("upgraded: tools required")
 
-        logger.info("query_routed", extra={
-            "complexity": complexity.value,
-            "model": self.configs[complexity].model,
-            "query_length": len(query.split())
-        })
-
-        return self.configs[complexity]
+            ROUTING_DECISIONS.labels(
+                complexity=complexity.value, model=tier.model).inc()
+            log.info("model_routing_decision",
+                     complexity=complexity.value, model=tier.model,
+                     query_tokens=query_tokens,
+                     context_tokens=context_tokens)
+            return {
+                "selected_model": tier.model,
+                "complexity": complexity.value,
+                "reasoning": "; ".join(signals)
+                             or "no complexity signals",
+                "max_tokens": tier.max_tokens,
+                "token_counts": {"query": query_tokens,
+                                 "context": context_tokens},
+            }
 \end{verbatim}
 
 Log every routing decision. This data enables analysis of routing effectiveness and identifies patterns where routing could be improved.
@@ -116,64 +172,53 @@ Keep cost information in the same configuration as the model tiers, with the dat
 
 \section{Quality Gates}\label{quality-gates}
 
-Even with good routing, some responses will be inadequate. A quality gate evaluates responses and escalates to more capable models when needed:
+Even with good routing, some responses will be inadequate. A quality gate scores each response with simple checks and, when it fails, tells the caller to retry once on the next tier up:
 
 \begin{verbatim}
 # Fragment; runnable version: code/implementation/python/routing/router.py
 class QualityGate:
-    def __init__(self, router: ModelRouter, threshold: float = 0.7):
-        self.router = router
+    UPGRADE_PATH = {"simple": "medium", "medium": "complex",
+                    "complex": "complex"}
+
+    def __init__(self, threshold: float = 0.7):
         self.threshold = threshold
 
-    def assess_quality(self, response: str, query: str) -> float:
-        score = 1.0
+    def assess_quality(self, response: dict, min_chars: int = 50) -> dict:
+        content = response.get("content") or ""
+        checks = {
+            "not_empty": (len(content.strip()) > 10, 0.3),
+            "not_unknown": ("i don't know" not in content.lower(), 0.2),
+            "not_refused": ("i cannot" not in content.lower(), 0.2),
+            "completed": (response.get("finish_reason") == "stop", 0.2),
+            "adequate_length": (len(content) >= min_chars, 0.1),
+        }
+        score = round(sum(w for ok, w in checks.values() if ok), 4)
+        # A refusal or an "I don't know" always fails, whatever the score.
+        hard_fail = not (checks["not_refused"][0]
+                         and checks["not_unknown"][0])
+        return {
+            "score": score,
+            "passed": score >= self.threshold and not hard_fail,
+            "failed_checks": [name for name, (ok, _) in checks.items()
+                              if not ok],
+        }
 
-        # Penalise very short responses
-        if len(response.split()) < 10:
-            score -= 0.3
+    def should_upgrade(self, response: dict,
+                       current_complexity: str) -> bool:
+        assessment = self.assess_quality(response)
+        if not assessment["passed"] and current_complexity != "complex":
+            MODEL_UPGRADES.inc()
+            log.info("model_upgrade_triggered", **assessment)
+            return True
+        return False
 
-        # Penalise hedging language
-        hedging = ["i don't know", "i'm not sure", "i cannot",
-                   "unable to", "not enough information"]
-        if any(h in response.lower() for h in hedging):
-            score -= 0.4
-
-        # Penalise incomplete responses
-        if response.strip().endswith("..."):
-            score -= 0.2
-
-        return max(0, score)
-
-    async def complete_with_quality(
-        self,
-        query: str,
-        context_docs: int = 0
-    ) -> QualityResponse:
-        config = self.router.route(query, context_docs)
-        response = await complete(query, config)
-        quality = self.assess_quality(response, query)
-        escalated = False
-
-        if quality < self.threshold:
-            logger.info("quality_gate_escalation", extra={
-                "original_model": config.model,
-                "quality_score": quality
-            })
-
-            # Retry with complex model
-            complex_config = self.router.configs[ComplexityLevel.COMPLEX]
-            response = await complete(query, complex_config)
-            quality = self.assess_quality(response, query)
-            config = complex_config
-            escalated = True
-
-        return QualityResponse(
-            content=response,
-            model=config.model,
-            quality_score=quality,
-            was_escalated=escalated
-        )
+    def get_upgrade_complexity(self, current: str) -> str:
+        return self.UPGRADE_PATH.get(current, "complex")
 \end{verbatim}
+
+A response passes when its weighted score reaches the threshold and it is neither a refusal nor an ``I don't know''. The second condition matters. A short refusal such as ``I cannot help with that.'' still passes the not-empty, not-unknown and completed checks, which add up to exactly 0.7. On the score alone it would meet the default threshold and reach the customer without escalation. Treating refusals as a hard failure closes that gap. A failed response moves up one tier (simple to medium, medium to complex); a response that fails on the complex tier is not retried again, and should go to a fallback or a person.
+
+The checks look at the form of a response, not whether it is correct. A fluent, wrong answer passes them, which is why grounding checks (Chapter~\ref{ch:13}) and evaluation (Chapter~\ref{ch:15}) sit alongside the gate.
 
 Track escalation rates. High escalation rates indicate the classifier is too aggressive. Low escalation rates with poor customer feedback indicate the quality threshold is too lenient.
 
@@ -206,25 +251,23 @@ Track metrics that reveal routing effectiveness:
 \textbf{Customer satisfaction}: If you have feedback mechanisms, correlate satisfaction with routing decisions. Poor satisfaction for queries routed to simple models indicates classification errors.
 
 \begin{verbatim}
-# Fragment: illustrative, not compiled.
-# Prometheus metrics for routing
-routing_counter = Counter(
-    "agent_routing_total",
-    "Queries routed by complexity",
-    ["complexity", "model"]
+# Fragment; runnable version: code/implementation/python/routing/router.py
+ROUTING_DECISIONS = Counter(
+    "model_routing_decisions_total",
+    "Routing decisions",
+    ["complexity", "model"],
 )
-
-escalation_counter = Counter(
-    "agent_quality_escalations_total",
-    "Quality gate escalations"
+ROUTING_LATENCY = Histogram(
+    "model_routing_duration_seconds",
+    "Routing decision duration",
 )
-
-routing_cost = Histogram(
-    "agent_routing_cost_usd",
-    "Cost per routed query",
-    buckets=[0.001, 0.005, 0.01, 0.05, 0.1, 0.5]
+MODEL_UPGRADES = Counter(
+    "model_upgrades_total",
+    "Model upgrades after quality-gate failures",
 )
 \end{verbatim}
+
+The routing counter gives the distribution by tier and model, and the upgrade counter gives the escalation rate. The companion code does not export cost: once prices are configured, \texttt{ModelRouter.estimate\_cost} gives the estimated cost of each call, which you can record in a histogram labelled by tier.
 
 \begin{actionitem}
 Before implementing routing, establish baselines. Run all queries through your best model and measure costs. Then implement routing and measure savings. Without baselines, you cannot demonstrate the value of your routing system.

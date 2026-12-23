@@ -1396,14 +1396,14 @@ Case h shows the weakness the chapter warns about: ``Is it worth it?'' is short 
 \exanswerhead{Lab 12.2\quad Pin the router's tiers and close a quality-gate gap}{ans:imp-12-ex2}{ex:imp-12-ex2}
 \exanswerpart{Hints}
 \begin{itemize}
-\item Work out `I cannot help with that.' by hand: which checks pass?
-\item \texttt{checks[name][0]} is the pass or fail flag for each check.
+\item Work out `I can't help with that.' by hand: which checks pass, and what text does \texttt{not\_\allowbreak{}refused} look for?
+\item A tuple of refusal phrases and \texttt{any(.\allowbreak{}.\allowbreak{}.\allowbreak{})} keeps the check on one line.
 \end{itemize}
 \exanswerpart{Answer}
 Tests, appended to \texttt{tests/\allowbreak{}test\_\allowbreak{}routing.\allowbreak{}py}:
 
 \begin{Verbatim}[fontsize=\small,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{codeframe},framesep=2mm]
-# --- IMP-12 lab: tier selection and a refusal that slips through ----------
+# --- IMP-12 lab: tier selection and refusals the gate misses ---------------
 @pytest.mark.parametrize("query,expected", [
     ("What's my balance?", "simple"),
     ("Can I see the balance on my joint account please", "simple"),
@@ -1414,29 +1414,26 @@ Tests, appended to \texttt{tests/\allowbreak{}test\_\allowbreak{}routing.\allowb
 def test_tier_selection(router, query, expected):
     assert router.route(query)["complexity"] == expected
 
-@pytest.mark.parametrize("content", ["I cannot help with that.", "I don't know"])
-def test_refusal_or_unknown_from_small_model_is_upgraded(content):
+@pytest.mark.parametrize("content", ["I'm unable to help with that.", "I can't help with that."])
+def test_other_refusal_phrasings_are_upgraded(content):
     gate = QualityGate()
     answer = {"content": content, "finish_reason": "stop"}
-    assert gate.assess_quality(answer)["score"] == pytest.approx(0.7)   # meets the 0.7 threshold
     assert gate.should_upgrade(answer, "simple")
 \end{Verbatim}
-Before the fix: \texttt{2\ failed,\allowbreak{}\ 14\ passed}. The tier tests pass, and both upgrade cases fail. ``I cannot help with that.'' passes \texttt{not\_\allowbreak{}empty} (0.3), \texttt{not\_\allowbreak{}unknown} (0.2) and \texttt{completed} (0.2), so it scores 0.7. It fails only \texttt{not\_\allowbreak{}refused} and \texttt{adequate\_\allowbreak{}length}. 0.7 meets the 0.7 threshold, so the gate passes a refusal. ``I don't know'' scores 0.7 the same way.
+Before the fix: \texttt{2\ failed,\allowbreak{}\ 16\ passed}. The tier tests pass, and both refusal cases fail. ``I can't help with that.'' passes \texttt{not\_\allowbreak{}empty} (0.3), \texttt{not\_\allowbreak{}unknown} (0.2), \texttt{not\_\allowbreak{}refused} (0.2) and \texttt{completed} (0.2), so it scores 0.9 and fails only \texttt{adequate\_\allowbreak{}length}. \texttt{not\_\allowbreak{}refused} looks only for ``i cannot'', so the gate does not see a refusal, and 0.9 is above the threshold. ``I'm unable to help with that.'' scores 0.9 the same way.
 
-Fix, in \texttt{assess\_\allowbreak{}quality}:
+Fix, in \texttt{QualityGate}:
 
 \begin{Verbatim}[fontsize=\small,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{codeframe},framesep=2mm]
-        score = round(sum(w for ok, w in checks.values() if ok), 4)
-        hard_fail = not (checks["not_refused"][0] and checks["not_unknown"][0])
-        return {
-            "score": score,
-            "passed": score >= self.threshold and not hard_fail,
+    REFUSAL_MARKERS = ("i cannot", "i can't", "i'm unable to", "i am unable to")
+    ...
+            "not_refused": (not any(m in content.lower() for m in self.REFUSAL_MARKERS), 0.2),
 \end{Verbatim}
-After the fix: \texttt{16\ passed}, including the existing \texttt{test\_\allowbreak{}quality\_\allowbreak{}gate\_\allowbreak{}upgrades\_\allowbreak{}poor\_\allowbreak{}answer}.
+After the fix: \texttt{18\ passed}, including the existing \texttt{test\_\allowbreak{}quality\_\allowbreak{}gate\_\allowbreak{}upgrades\_\allowbreak{}poor\_\allowbreak{}answer} and the boundary test for a refusal scoring 0.7. Because the hard-fail rule reads the \texttt{not\_\allowbreak{}refused} check, the new phrasings fail the gate whatever their score. Real replies may use a typographic apostrophe ('), so a production list needs those variants too, or a normalisation step first.
 
 Why you might not want this: some refusals are \emph{correct}. ``I cannot give investment advice'' or a refusal of an out-of-scope or manipulative request should not be retried on a more capable (and more expensive) model, which might be talked into answering. A refinement is to send refusals on in-scope intents for upgrade, and leave refusals of out-of-scope or blocked intents alone. Track escalation rates either way.
 
-Note: the chapter's listing escalates a failed response straight to the complex tier and uses different heuristics. The companion code moves up one tier (simple to medium, medium to complex). This exercise follows the code.
+The companion code moves a failed response up one tier (simple to medium, medium to complex), as the chapter's listing shows.
 
 \exanswerhead{Exercise 12.3\quad Does routing pay for itself?}{ans:imp-12-ex3}{ex:imp-12-ex3}
 \exanswerpart{Hints}
