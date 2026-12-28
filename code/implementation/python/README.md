@@ -15,6 +15,7 @@ FastAPI services and libraries for *Implementation & Operations*. Python 3.11+ (
 | `rag/retriever.py` | IMP-13 | Reciprocal rank fusion; Chroma-based RAG service (sketch) |
 | `mcp_server/banking_server.py` | IMP-11 | MCP server (Python SDK v2 `MCPServer`) behind the same policy |
 | `observability/genai_tracing.py` | IMP-16 | OpenTelemetry GenAI semantic-convention spans |
+| `observability/audit_chain.py` | IMP-16 | Hash-chained audit log: RFC 8785 canonical form, genesis, restart, signed checkpoints, verifier, erasure by reference (standard library only) |
 | `main.py` | IMP-6, IMP-8, IMP-12 | FastAPI app wiring the above |
 
 ## Install and test

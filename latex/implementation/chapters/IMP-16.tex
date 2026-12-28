@@ -343,6 +343,48 @@ public class AuditLogger {
 
 The customer ID and the input are stored as keyed hashes (HMAC) rather than in clear. A plain SHA-256 of a customer number can be reversed by hashing every possible number, so use a key held in your secrets manager. This reduces exposure but does not anonymise: whoever holds the key can link entries to a customer, so the audit store is still personal data. If you must be able to reproduce exactly what the customer said (for complaints or disputes), store the input encrypted in a separate, access-controlled store with its own retention period, and reference it from the audit entry.
 
+\subsection{A Worked Hash Chain}\label{worked-hash-chain}
+
+\emph{Architecture \& Strategy}, Chapter~3, requires audit logs to be append-only and tamper-evident, and its Chapter~11 suggests hash-chaining each record to its predecessor and anchoring the head of the chain elsewhere. The idea is simple; the details decide whether the chain detects anything. This section works through one design, with a writer and a verifier in \path{code/implementation/python/observability/audit_chain.py} that use only the Python standard library.
+
+Each record is one line of JSON Lines. It carries its position in the chain (\texttt{seq}), the hash of the record before it (\texttt{prev\_hash}) and its own hash (\texttt{record\_hash}):
+
+\begin{verbatim}
+# Fragment; runnable version:
+# code/implementation/python/observability/audit_chain.py
+{"seq": 4, "ts": "2026-11-03T09:04:00.000+00:00",
+ "chain_id": "payments-agent-uk-01",
+ "event": {"type": "agent.decision", "customer": "3f1c0d9a...",
+           "amount_minor": 980000, "currency": "GBP",
+           "decision": "ESCALATE", "policy": "payments-v14:escalate"},
+ "prev_hash": "1b80f40a...", "record_hash": "fc97d717..."}
+
+def record_hash(record):
+    body = {k: v for k, v in record.items() if k != "record_hash"}
+    return hashlib.sha256(canonical_json(body)).hexdigest()
+\end{verbatim}
+
+Five decisions make the chain work.
+
+\begin{enumerate}
+\item \textbf{The canonical form.} The hash is computed over bytes, and the same record can be written as JSON in many ways (key order, spacing, escapes, \texttt{1.0} or \texttt{1}). If the writer and the verifier serialise differently, every record fails; if the form is loose, a record can be changed without changing its hash. The example hashes the JSON Canonicalization Scheme (RFC~8785) form of the record without its \texttt{record\_hash}: keys sorted, no whitespace, fixed escaping. It accepts only strings, integers, booleans, null, arrays and objects, and refuses floating-point numbers, so amounts go in minor units (\texttt{980000} pence) or as decimal strings. A verifier written in another language must produce the same bytes, so state the form in the records policy, not only in code.
+\item \textbf{Genesis.} The first record is a \texttt{chain.genesis} record with \texttt{seq} 0 and a \texttt{prev\_hash} of 64 zeros; it fixes the \texttt{chain\_id} that every later record repeats. The verifier rejects a chain that does not start with a genesis record, or that contains a second one, so removing the head of the log, or splicing in a record from another chain, is detected.
+\item \textbf{Restart.} When the service restarts, the writer reads the existing file, verifies it, and continues from the last record's \texttt{seq} and \texttt{record\_hash}. It first appends a \texttt{chain.resumed} record, so the restart is itself in the trail. If the file does not verify, including a half-written last line after a crash, the writer refuses to append and raises an error: silently repairing the file, or starting a new chain, would hide exactly what the chain exists to show. Someone investigates, and the outcome is recorded.
+\item \textbf{The anchor.} A chain held in one store only proves that the store is consistent with itself. Anyone who can rewrite the whole file can change a record and recompute every hash after it, and anyone who can delete the last few lines leaves a shorter chain that still verifies. Periodically (for example every few minutes, and at the end of each day) the writer produces a signed checkpoint of the head (\texttt{chain\_id}, \texttt{seq}, \texttt{record\_hash}, time) and sends it outside the store: to write-once storage, to a system run by another team, or to a timestamping or transparency service. The verifier checks each checkpoint's signature and that the record at its \texttt{seq} still has the anchored hash. That detects a full rewrite and a truncated tail back to the latest checkpoint; records written after the latest checkpoint are only as safe as the store, which is why the interval matters. The example signs with HMAC to stay within the standard library. Whoever holds the checkpoint key can forge checkpoints, so keep it away from the writer; in production prefer an asymmetric signature or an external service.
+\item \textbf{Personal data by reference.} \emph{Architecture \& Strategy}, Chapter~11, asks for personal data to be held so that erasure does not break the chain. If a customer's details were inside a hashed record, erasing them would change the record's bytes and break every link after it. Instead, the event carries a keyed hash of the identifier, computed with a key held for that customer, and the details live in a separate store with its own retention and erasure controls. To erase, delete the details and the customer's key. No hashed byte changes, so the chain still verifies, and without the key nobody, including the bank, can link the old entries back to the person. Whether this is enough for a particular erasure request is a data protection question for your firm, not a property of the code.
+\end{enumerate}
+
+The verifier walks the chain from genesis and reports the first record that fails: a \texttt{seq} out of order, a \texttt{prev\_hash} that does not match the record before, or a \texttt{record\_hash} that does not match the record's content. A record edited in place fails its own hash. If the editor also recomputed that record's hash, the next record's \texttt{prev\_hash} fails instead, so the verifier points one record later; if they recomputed every hash to the end, only a checkpoint shows it. A deleted or reordered record breaks the \texttt{seq} and \texttt{prev\_hash} checks at the point of the change. The companion tests (\path{code/implementation/python/tests/test_audit_chain.py}) cover each of these cases, restart and erasure. To check a file from the command line:
+
+\begin{verbatim}
+cd code/implementation/python
+python -m observability.audit_chain verify audit.jsonl
+AUDIT_CHECKPOINT_KEY=<hex> python -m observability.audit_chain \
+    verify audit.jsonl checkpoints.jsonl
+\end{verbatim}
+
+Run the verifier on a schedule and before audit evidence is handed over, and alert when it fails. A tamper-evident log that nobody verifies detects nothing.
+
 \begin{regulatoryref}
 FCA SYSC 9.1.1R requires a firm to arrange for orderly records to be kept of its business and internal organisation, sufficient to enable the FCA to monitor its compliance (\url{https://www.handbook.fca.org.uk/handbook/SYSC/9/1.html}). The rule does not mention AI. Applied to an agent platform, a reasonable reading is that records should show what the agent decided, on what inputs, and under which policy version. Check which SYSC 9 provisions apply to your firm type.
 \end{regulatoryref}

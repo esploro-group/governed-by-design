@@ -134,3 +134,34 @@ most, as the chapter suggests building dashboards per audience.
 
 \exercisefoot{IMP-16 §Dashboard Queries; IMP-16 §Metrics with Micrometer}{ans:imp-16-ex4}
 \end{exercisebox}
+
+\begin{labbox}{Lab 16.5\quad Find the altered record in a hash-chained audit log}
+\phantomsection\label{ex:imp-16-ex5}%
+\exercisemeta{Practitioner \textperiodcentered{} about 25 minutes \textperiodcentered{} lab}
+\texttt{code/\allowbreak{}implementation/\allowbreak{}python/\allowbreak{}tests/\allowbreak{}data/\allowbreak{}tampered-{}\allowbreak{}audit.\allowbreak{}jsonl} is a six-record audit log
+written by the chapter's hash-chain writer for a payments agent. One record was changed
+after it was written. Its hashes were left as they were.
+
+\begin{enumerate}
+\item Run the verifier on the file:
+\texttt{cd\ code/\allowbreak{}implementation/\allowbreak{}python\ \&\&\ python\ -{}\allowbreak{}m\ observability.\allowbreak{}audit\_\allowbreak{}chain\ verify\ tests/\allowbreak{}data/\allowbreak{}tampered-{}\allowbreak{}audit.\allowbreak{}jsonl}.
+Which record does it report, and which check failed?
+\item Read the records around it. What was most likely changed, and why would someone want to
+change it?
+\item Suppose the person who changed it had also recomputed that record's \texttt{record\_\allowbreak{}hash} (but
+nothing else). Which record would the verifier report then, and why?
+\item Suppose instead they recomputed every hash from the altered record to the end of the
+file. What does the verifier report, and what would have caught the change?
+\end{enumerate}
+
+\exercisefield{Companion code} \href{https://github.com/esploro-group/governed-by-design/blob/main/code/implementation/python/tests/data/tampered-audit.jsonl}{\texttt{code/\allowbreak{}implementation/\allowbreak{}python/\allowbreak{}tests/\allowbreak{}data/\allowbreak{}tampered-{}\allowbreak{}audit.\allowbreak{}jsonl}}\par
+\exercisefield{Run from the repository root}\par
+\begin{Verbatim}[fontsize=\small,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{codeframe},framesep=2mm]
+cd code/implementation/python && python -m observability.audit_chain verify tests/data/tampered-audit.jsonl
+\end{Verbatim}
+\exercisefield{Goal} Name the altered record and the failed check, and explain why a recomputed hash moves the reported position and why only an anchored checkpoint catches a full rewrite.\par
+\exercisefield{Needs} python\par
+\exercisefield{No local set-up} open the repository in GitHub Codespaces, \url{https://codespaces.new/esploro-group/governed-by-design?quickstart=1}\par
+
+\exercisefoot{IMP-16 §A Worked Hash Chain; ARC-11 §Audit Requirements}{ans:imp-16-ex5}
+\end{labbox}
