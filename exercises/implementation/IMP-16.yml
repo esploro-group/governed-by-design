@@ -253,3 +253,51 @@ exercises:
     references:
       - "IMP-16 §Dashboard Queries"
       - "IMP-16 §Metrics with Micrometer"
+
+  - id: imp-16-ex5
+    type: lab
+    title: "Find the altered record in a hash-chained audit log"
+    level: practitioner
+    minutes: 25
+    prompt: |
+      `code/implementation/python/tests/data/tampered-audit.jsonl` is a six-record audit log
+      written by the chapter's hash-chain writer for a payments agent. One record was changed
+      after it was written. Its hashes were left as they were.
+
+      1. Run the verifier on the file:
+         `cd code/implementation/python && python -m observability.audit_chain verify tests/data/tampered-audit.jsonl`.
+         Which record does it report, and which check failed?
+      2. Read the records around it. What was most likely changed, and why would someone want to
+         change it?
+      3. Suppose the person who changed it had also recomputed that record's `record_hash` (but
+         nothing else). Which record would the verifier report then, and why?
+      4. Suppose instead they recomputed every hash from the altered record to the end of the
+         file. What does the verifier report, and what would have caught the change?
+    hints:
+      - "The verifier reports positions from 0; record 0 is the genesis record."
+      - "Look at which human approval each agent decision was waiting for (about_seq)."
+    answer: |
+      1. `BROKEN: record at position 3: record_hash does not match the record's content`. The
+         SHA-256 of record 3's canonical form no longer equals the `record_hash` stored on it.
+      2. Record 3 is a human approval (`about_seq: 2`) for the £12,500.00 payment that the agent
+         escalated in record 2. It now says `APPROVE`; the original said `REJECT`. Someone wanted
+         the trail to show that a payment the reviewer refused had been approved, for example to
+         cover a payment that went out anyway. The other approval (record 5) has the same reviewer
+         and still verifies.
+      3. Record 4. Record 3 would now pass its own hash check, but record 4's `prev_hash` still
+         holds the original hash of record 3, so the link from 3 to 4 fails. The verifier always
+         reports the first record that fails, which is not always the record that was changed:
+         treat the reported position as "the change is here or just before".
+      4. Nothing: a chain rewritten from a point to the end is internally consistent and verifies.
+         Only a signed checkpoint of the head kept outside the store catches it. With a checkpoint
+         taken after record 5 was written, `verify_chain` reports that record 5 no longer matches
+         the anchored hash. This is why the chapter anchors the head elsewhere, and why the
+         checkpoint key must not be available to whoever can write the log.
+    references:
+      - "IMP-16 §A Worked Hash Chain"
+      - "ARC-11 §Audit Requirements"
+    lab:
+      path: code/implementation/python/tests/data/tampered-audit.jsonl
+      run: "cd code/implementation/python && python -m observability.audit_chain verify tests/data/tampered-audit.jsonl"
+      goal: "Name the altered record and the failed check, and explain why a recomputed hash moves the reported position and why only an anchored checkpoint catches a full rewrite."
+      requires: [python]

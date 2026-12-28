@@ -4490,8 +4490,8 @@
    "number": 16,
    "title": "Observability Implementation",
    "path": "/implementation/imp-16",
-   "minutes": 85,
-   "labs": 1,
+   "minutes": 110,
+   "labs": 2,
    "exercises": [
     {
      "id": "imp-16-ex1",
@@ -4569,6 +4569,33 @@
       "IMP-16 §Dashboard Queries",
       "IMP-16 §Metrics with Micrometer"
      ]
+    },
+    {
+     "id": "imp-16-ex5",
+     "label": "16.5",
+     "type": "lab",
+     "title": "Find the altered record in a hash-chained audit log",
+     "level": "practitioner",
+     "minutes": 25,
+     "prompt": "<p><code>code/implementation/python/tests/data/tampered-audit.jsonl</code> is a six-record audit log\nwritten by the chapter's hash-chain writer for a payments agent. One record was changed\nafter it was written. Its hashes were left as they were.</p>\n<ol>\n<li>Run the verifier on the file:\n<code>cd code/implementation/python &amp;&amp; python -m observability.audit_chain verify tests/data/tampered-audit.jsonl</code>.\nWhich record does it report, and which check failed?</li>\n<li>Read the records around it. What was most likely changed, and why would someone want to\nchange it?</li>\n<li>Suppose the person who changed it had also recomputed that record's <code>record_hash</code> (but\nnothing else). Which record would the verifier report then, and why?</li>\n<li>Suppose instead they recomputed every hash from the altered record to the end of the\nfile. What does the verifier report, and what would have caught the change?</li>\n</ol>",
+     "hints": [
+      "The verifier reports positions from 0; record 0 is the genesis record.",
+      "Look at which human approval each agent decision was waiting for (about_seq)."
+     ],
+     "answer": "<ol>\n<li><code>BROKEN: record at position 3: record_hash does not match the record's content</code>. The\nSHA-256 of record 3's canonical form no longer equals the <code>record_hash</code> stored on it.</li>\n<li>Record 3 is a human approval (<code>about_seq: 2</code>) for the £12,500.00 payment that the agent\nescalated in record 2. It now says <code>APPROVE</code>; the original said <code>REJECT</code>. Someone wanted\nthe trail to show that a payment the reviewer refused had been approved, for example to\ncover a payment that went out anyway. The other approval (record 5) has the same reviewer\nand still verifies.</li>\n<li>Record 4. Record 3 would now pass its own hash check, but record 4's <code>prev_hash</code> still\nholds the original hash of record 3, so the link from 3 to 4 fails. The verifier always\nreports the first record that fails, which is not always the record that was changed:\ntreat the reported position as &quot;the change is here or just before&quot;.</li>\n<li>Nothing: a chain rewritten from a point to the end is internally consistent and verifies.\nOnly a signed checkpoint of the head kept outside the store catches it. With a checkpoint\ntaken after record 5 was written, <code>verify_chain</code> reports that record 5 no longer matches\nthe anchored hash. This is why the chapter anchors the head elsewhere, and why the\ncheckpoint key must not be available to whoever can write the log.</li>\n</ol>",
+     "references": [
+      "IMP-16 §A Worked Hash Chain",
+      "ARC-11 §Audit Requirements"
+     ],
+     "lab": {
+      "path": "code/implementation/python/tests/data/tampered-audit.jsonl",
+      "url": "https://github.com/esploro-group/governed-by-design/blob/main/code/implementation/python/tests/data/tampered-audit.jsonl",
+      "run": "cd code/implementation/python && python -m observability.audit_chain verify tests/data/tampered-audit.jsonl",
+      "goal": "Name the altered record and the failed check, and explain why a recomputed hash moves the reported position and why only an anchored checkpoint catches a full rewrite.",
+      "requires": [
+       "python"
+      ]
+     }
     }
    ]
   },

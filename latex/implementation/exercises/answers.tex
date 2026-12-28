@@ -2070,6 +2070,32 @@ chapter on monitoring explains why prices should not be hard-coded in PromQL).
 data'', not as zero errors.
 \end{itemize}
 
+\exanswerhead{Lab 16.5\quad Find the altered record in a hash-chained audit log}{ans:imp-16-ex5}{ex:imp-16-ex5}
+\exanswerpart{Hints}
+\begin{itemize}
+\item The verifier reports positions from 0; record 0 is the genesis record.
+\item Look at which human approval each agent decision was waiting for (about\_seq).
+\end{itemize}
+\exanswerpart{Answer}
+\begin{enumerate}
+\item \texttt{BROKEN:\allowbreak{}\ record\ at\ position\ 3:\allowbreak{}\ record\_\allowbreak{}hash\ does\ not\ match\ the\ record\textquotesingle{}s\ content}. The
+SHA-256 of record 3's canonical form no longer equals the \texttt{record\_\allowbreak{}hash} stored on it.
+\item Record 3 is a human approval (\texttt{about\_\allowbreak{}seq:\allowbreak{}\ 2}) for the £12,500.00 payment that the agent
+escalated in record 2. It now says \texttt{APPROVE}; the original said \texttt{REJECT}. Someone wanted
+the trail to show that a payment the reviewer refused had been approved, for example to
+cover a payment that went out anyway. The other approval (record 5) has the same reviewer
+and still verifies.
+\item Record 4. Record 3 would now pass its own hash check, but record 4's \texttt{prev\_\allowbreak{}hash} still
+holds the original hash of record 3, so the link from 3 to 4 fails. The verifier always
+reports the first record that fails, which is not always the record that was changed:
+treat the reported position as ``the change is here or just before''.
+\item Nothing: a chain rewritten from a point to the end is internally consistent and verifies.
+Only a signed checkpoint of the head kept outside the store catches it. With a checkpoint
+taken after record 5 was written, \texttt{verify\_\allowbreak{}chain} reports that record 5 no longer matches
+the anchored hash. This is why the chapter anchors the head elsewhere, and why the
+checkpoint key must not be available to whoever can write the log.
+\end{enumerate}
+
 \section*{Chapter 17: CI/CD Pipeline Implementation}\label{answers:IMP-17}
 \addcontentsline{toc}{section}{Chapter 17: CI/CD Pipeline Implementation}
 \markright{Answers: Chapter 17}
