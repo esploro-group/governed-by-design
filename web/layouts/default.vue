@@ -129,7 +129,7 @@ watch(() => route.path, () => { mobileMenuOpen.value = false })
             <a href="https://www.apache.org/licenses/LICENSE-2.0" class="underline hover:text-white" rel="license">Apache-2.0</a>.
             Contributors keep their copyright.
           </p>
-          <p>&copy; 2026 Esploro Group Press and contributors. Practitioners' views are their own and not their employers'.</p>
+          <p>&copy; 2026 Skelf Research Limited and contributors. Published by Esploro Group Press. Practitioners' views are their own and not their employers'.</p>
         </div>
       </div>
     </footer>
