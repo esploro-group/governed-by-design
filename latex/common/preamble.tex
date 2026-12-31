@@ -162,6 +162,14 @@
   \noindent{\footnotesize\hyperref[#3]{Exercise on page~\pageref{#3}}}\par\nopagebreak\smallskip}
 \newcommand{\exanswerpart}[1]{\par\smallskip\noindent\textbf{#1}\par\nopagebreak}
 
+% Stable control id, straight after a control's \subsection heading:
+% \controlid{GBD-GOV9-TXN-LIMITS}{policy-gate}. The second argument is the
+% control objective in tools.yml; it is not printed. controls/uk.yml is
+% generated from these markers by scripts/controls.py (make controls).
+\newcommand{\controlid}[2]{%
+  \par\noindent\phantomsection\label{ctl:#1}%
+  {\small\sffamily Control id: \texttt{#1}}\par\nopagebreak\smallskip}
+
 % Marks a tool published by Esploro Group in the tools appendix.
 \newcommand{\publishermark}{\textsuperscript{\textdagger}}
 

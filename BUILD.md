@@ -57,7 +57,8 @@ pip install pyyaml jsonschema
 
 make credits      # regenerate latex/common/acknowledgements.tex and web/data/contributors.json
 make status       # validate verification/**/*.yml and print the status table
-make check        # what CI checks: ledgers valid, credits up to date
+make controls     # regenerate controls/uk.yml and web/data/controls.json from the \controlid markers
+make check        # what CI checks: ledgers valid, credits up to date, catalogue in step with the book
 ```
 
 Never edit `latex/common/acknowledgements.tex` or `web/data/contributors.json` by hand. Edit `contributors.yml` or a ledger's `verified_by`, then run `make credits`.

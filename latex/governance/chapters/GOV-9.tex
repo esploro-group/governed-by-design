@@ -14,6 +14,8 @@ Defence in depth is non-negotiable. No single control is sufficient for AI agent
 
 No UK rule prescribes these specific controls. They are the authors' translation of the general requirements in SYSC (systems and controls), SS1/23 Principle 5 (model risk mitigants), the operational resilience rules and the Consumer Duty into testable controls. The control families are universal: the same layers would satisfy equivalent expectations in other jurisdictions. Numeric targets in this chapter are illustrative.
 
+Each control in the sections that follow has a stable control id, printed under its heading (Transaction Limits, for example, is GBD-GOV9-TXN-LIMITS). An id does not change when the text is revised, so it can be cited in code, test names, policy files and evidence packs to say which control a check implements. The source repository publishes the controls as a machine-readable catalogue, \texttt{controls/uk.yml}, generated from this chapter, with each id's statement, section and control objective.
+
 \subsection{Defence in Depth}
 
 No single control is sufficient for AI agent governance. AI agents require layered defences operating at multiple points in the processing chain.
@@ -45,12 +47,14 @@ Over-controlling low-risk AI agents wastes resources. Under-controlling high-ris
 \section{Input Controls}
 
 \subsection{Input Validation}
+\controlid{GBD-GOV9-INPUT-VALIDATION}{guardrails}
 
 Input validation ensures that inputs are appropriate before processing begins. Format validation confirms inputs conform to expected structure. Length limits enforce maximum input size to prevent abuse. Character filtering blocks disallowed characters. Content screening detects malicious patterns.
 
 Evidence required for audit includes documented input validation rules, rejection logs showing blocked inputs, and testing demonstrating validation effectiveness.
 
 \subsection{Prompt Injection Prevention}
+\controlid{GBD-GOV9-PROMPT-INJECTION}{guardrails}
 
 Prompt injection prevention stops adversaries from manipulating the AI agent through crafted inputs designed to override system instructions or cause unintended behaviour.
 
@@ -59,12 +63,14 @@ Input sanitisation neutralises dangerous patterns before they reach the model. S
 Evidence required for audit includes documented sanitisation rules, testing against known injection techniques, and detection logs with response procedures.
 
 \subsection{Rate Limiting}
+\controlid{GBD-GOV9-RATE-LIMITS}{guardrails}
 
 Rate limiting prevents abuse and cost explosion. Per-customer limits cap maximum requests per customer per time period. Global limits cap maximum total requests per time period. Cost limits cap maximum expenditure per customer and in total per time period. Anomaly detection flags unusual usage patterns for investigation.
 
 Evidence required for audit includes rate limit configuration, enforcement logs, and anomaly detection alerts.
 
 \subsection{Authentication and Authorisation}
+\controlid{GBD-GOV9-AUTHN-AUTHZ}{authorisation}
 
 Authentication and authorisation ensure only authorised users access appropriate functions. Customer authentication verifies customer identity before AI interaction begins. Authorisation checks ensure customers can only access their own data. Session management appropriately manages sessions with timeout. Privilege controls restrict functions based on customer permissions.
 
@@ -73,6 +79,7 @@ Evidence required for audit includes authentication implementation documentation
 \section{Processing Controls}
 
 \subsection{Policy Enforcement}
+\controlid{GBD-GOV9-POLICY-ENFORCEMENT}{policy-gate}
 
 Policy enforcement ensures the AI agent operates within defined boundaries. Action policies define and enforce allowed and prohibited actions. Data policies enforce data handling rules. Customer policies apply customer-specific rules where relevant. Regulatory policies embed regulatory requirements into processing.
 
@@ -87,18 +94,21 @@ General-purpose policy engines can serve as the deterministic gate: \href{https:
 Evidence required for audit includes policy specifications, enforcement logs showing policy application, and testing demonstrating policies cannot be bypassed.
 
 \subsection{Context Boundary Enforcement}
+\controlid{GBD-GOV9-CONTEXT-BOUNDARY}{authorisation}
 
 Context boundary enforcement prevents the AI agent from accessing unauthorised data. Customer data isolation ensures the agent only accesses the authenticated customer's data. System access limits restrict which systems the agent can access. Information barriers compartmentalise sensitive information. Cross-customer prevention ensures the agent cannot access or reveal other customers' data.
 
 Evidence required for audit includes boundary specifications, access control implementation, and testing demonstrating boundary effectiveness.
 
 \subsection{PII Handling Controls}
+\controlid{GBD-GOV9-PII-HANDLING}{pii-protection}
 
 PII handling controls protect personal data in AI processing. PII detection identifies personal data in inputs and outputs. PII minimisation ensures only necessary personal data is included in LLM requests. PII masking masks sensitive data where appropriate. PII logging controls ensure appropriate handling of personal data in logs.
 
 Evidence required for audit includes PII handling specifications, detection accuracy metrics, logging configuration, and masking implementation.
 
 \subsection{Transaction Limits}
+\controlid{GBD-GOV9-TXN-LIMITS}{policy-gate}
 
 Transaction limits bound the impact of potential errors or manipulation. Value limits set maximum transaction value per request. Volume limits set maximum transactions per period. Cumulative limits set maximum total value per period. Approval thresholds require human approval for transactions above defined amounts.
 
@@ -107,6 +117,7 @@ Evidence required for audit includes limit specifications, enforcement logs, and
 \section{Output Controls}
 
 \subsection{Output Filtering}
+\controlid{GBD-GOV9-OUTPUT-FILTERING}{guardrails}
 
 Output filtering prevents harmful or inappropriate content from reaching customers. Harmful content filters block offensive, violent, or inappropriate content. Hallucination detection flags potentially fabricated information. Compliance screening checks outputs for compliance issues. Confidence filtering handles low-confidence outputs appropriately.
 
@@ -115,6 +126,7 @@ Different categories of problematic output warrant different responses. Clearly 
 Evidence required for audit includes filter specifications, block and flag logs, and testing demonstrating filter effectiveness.
 
 \subsection{Response Validation}
+\controlid{GBD-GOV9-RESPONSE-VALIDATION}{guardrails}
 
 Response validation ensures responses are appropriate before delivery to customers. Format validation confirms responses conform to expected structure. Content validation confirms responses address the customer query appropriately. Consistency checks confirm responses are consistent with available information. Regulatory compliance checks confirm required disclosures are included.
 
@@ -123,6 +135,7 @@ Evidence required for audit includes validation rules, rejection logs, and compl
 \section{Decision Controls}
 
 \subsection{Human-in-the-Loop}
+\controlid{GBD-GOV9-HUMAN-IN-THE-LOOP}{human-oversight}
 
 Human-in-the-loop controls ensure human oversight for high-stakes decisions. Decision classification categorises decisions by stakes and risk. Approval routing sends high-stakes decisions to humans for approval. Queue management ensures approval queues are processed within service levels. Override capability allows humans to override AI recommendations.
 
@@ -133,6 +146,7 @@ Evidence required for audit includes classification criteria, routing logs, appr
 Human review only counts if it is meaningful. Under UK GDPR Article 22A, a decision with no meaningful human involvement is treated as solely automated (Chapter 7). The FCA's 2026 good-practice review of AI in financial services names as areas for improvement relying on human review to compensate for model weaknesses, reviews becoming tick-box exercises, and reviewers increasingly accepting AI outputs without scrutiny. It describes as good practice making sure reviewers have the expertise and authority to intervene (\url{https://www.fca.org.uk/publications/good-poor-practice/ai-financial-services}).
 
 \subsection{Escalation Triggers}
+\controlid{GBD-GOV9-ESCALATION}{human-oversight}
 
 Escalation triggers automatically route complex or sensitive cases to humans. Complexity triggers fire when there are multiple unresolved queries or circular conversations. Sensitivity triggers fire for financial difficulty, complaints, or vulnerability indicators. Risk triggers fire for fraud indicators or unusual transaction patterns. Quality triggers fire for low confidence or uncertain responses. Customer request triggers fire when customers explicitly request human assistance.
 
@@ -141,6 +155,7 @@ Evidence required for audit includes trigger specifications, escalation logs, an
 \section{System Controls}
 
 \subsection{Kill Switches}
+\controlid{GBD-GOV9-KILL-SWITCH}{kill-switch}
 
 Kill switches enable immediate shutdown of AI agent operation. A global kill switch stops all AI agent processing immediately. Agent-specific kill switches stop individual AI agents. Customer-specific suspension stops AI for specific customers. Function-specific suspension disables specific AI capabilities.
 
@@ -149,6 +164,7 @@ Kill switches must meet specific requirements. Activation time should be short a
 Evidence required for audit includes kill switch implementation documentation, test records, and activation logs.
 
 \subsection{Circuit Breakers}
+\controlid{GBD-GOV9-CIRCUIT-BREAKER}{graceful-degradation}
 
 Circuit breakers provide automatic degradation when problems are detected. Error rate circuit breakers trip when error rates exceed thresholds. Latency circuit breakers trip when response times exceed thresholds. Cost circuit breakers trip when costs exceed thresholds. Quality circuit breakers trip when quality metrics degrade.
 
@@ -161,6 +177,7 @@ Kill switches are often built on feature flags: \href{https://openfeature.dev/}{
 \end{toolbox}
 
 \subsection{Monitoring and Alerting}
+\controlid{GBD-GOV9-MONITORING}{monitoring}
 
 Monitoring and alerting provide continuous visibility into AI agent operation. Real-time monitoring tracks key metrics continuously. Threshold alerting generates alerts when metrics breach defined thresholds. Anomaly detection identifies unusual patterns. Dashboard availability provides operational visibility to authorised staff.
 
@@ -169,6 +186,7 @@ Key metrics to monitor span multiple categories. Performance metrics include lat
 Evidence required for audit includes monitoring configuration, alert history, and response records.
 
 \subsection{Audit Logging}
+\controlid{GBD-GOV9-AUDIT-LOGGING}{audit-trail}
 
 Audit logging provides a complete record of AI agent activity. Interaction logging records all inputs and outputs. Decision logging records all decisions and their basis. Control logging records all control activations. Access logging records all access to AI systems.
 

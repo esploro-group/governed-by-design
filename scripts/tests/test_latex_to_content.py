@@ -151,5 +151,17 @@ class ProseIsStillCleanedTest(unittest.TestCase):
         self.assertIn("One.\n\nTwo.", out)
 
 
+# Issue #199: a control id becomes a component that anchors the section.
+class ControlIdTest(unittest.TestCase):
+    def test_control_id_becomes_a_component(self):
+        out = convert(
+            "\\subsection{Transaction Limits}\n\\controlid{GBD-GOV9-TXN-LIMITS}{policy-gate}\n\n"
+            "Transaction limits bound the impact.\n"
+        )
+        self.assertIn("### Transaction Limits", out)
+        self.assertIn('::control-id{control="GBD-GOV9-TXN-LIMITS" objective="policy-gate"}\n::', out)
+        self.assertNotIn("\\controlid", out)
+
+
 if __name__ == "__main__":
     unittest.main()

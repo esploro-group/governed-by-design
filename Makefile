@@ -3,7 +3,7 @@
 
 PYTHON ?= python3
 
-.PHONY: all governance architecture implementation markdown credits credits-check tools tools-check exercises exercises-check test-scripts status status-md verify check clean help
+.PHONY: all governance architecture implementation markdown credits credits-check tools tools-check controls controls-check exercises exercises-check test-scripts status status-md verify check clean help
 
 # Default target
 all:
@@ -39,6 +39,15 @@ tools:
 tools-check:
 	@$(PYTHON) scripts/tools.py --check
 
+# Regenerate the control catalogue (controls/uk.yml, web/data/controls.json)
+# from the \controlid markers in the chapters
+controls:
+	@$(PYTHON) scripts/controls.py
+
+# Fail if a control id is invalid or the catalogue and the book drift (used by CI)
+controls-check:
+	@$(PYTHON) scripts/controls.py --check
+
 # Validate exercises/ (strictly) and regenerate the end-of-chapter Exercises
 # sections, the Answers appendices (latex/<book>/exercises/) and web/data/exercises.json
 exercises:
@@ -65,7 +74,7 @@ verify:
 	@$(PYTHON) scripts/verification.py --quiet
 
 # Everything CI checks except the PDF and web builds
-check: verify credits-check tools-check exercises-check test-scripts
+check: verify credits-check tools-check controls-check exercises-check test-scripts
 
 # Clean build artifacts
 clean:
@@ -95,10 +104,12 @@ help:
 	@echo "  verify         Validate verification/ only"
 	@echo "  tools          Validate tools.yml and regenerate the tools appendices"
 	@echo "  tools-check    Fail if tools.yml, a Tooling box or an appendix is out of step"
+	@echo "  controls       Regenerate controls/uk.yml and web/data/controls.json from the chapters"
+	@echo "  controls-check Fail if a control id is invalid or the catalogue and the book drift"
 	@echo "  exercises      Validate exercises/ and regenerate the chapter Exercises, Answers appendix and web JSON"
 	@echo "  exercises-check Fail if an exercise is invalid or the generated exercises are stale"
 	@echo "  test-scripts   Run the unit tests for scripts/ (the web converter)"
-	@echo "  check          verify + credits-check + tools-check + exercises-check + test-scripts"
+	@echo "  check          verify + credits-check + tools-check + controls-check + exercises-check + test-scripts"
 	@echo ""
 	@echo "Requirements:"
 	@echo "  - latexmk + pdflatex (texlive), or docker (uses texlive/texlive)"

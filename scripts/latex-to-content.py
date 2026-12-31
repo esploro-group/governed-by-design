@@ -91,6 +91,9 @@ class LatexToMarkdownConverter:
         # Convert sections
         content = self._convert_sections(content)
 
+        # Control ids (\controlid{GBD-...}{objective}) become a ControlId component
+        content = self._convert_control_ids(content)
+
         # Convert callout boxes
         content = self._convert_callouts(content)
 
@@ -141,6 +144,19 @@ class LatexToMarkdownConverter:
         )
 
         return content
+
+    def _convert_control_ids(self, content: str) -> str:
+        """Turn \\controlid{ID}{objective} into a ::control-id component.
+
+        The component prints the id under the heading and gives the page an
+        anchor named after the id, so /governance/gov-9#GBD-GOV9-TXN-LIMITS
+        works however the heading is worded (scripts/controls.py).
+        """
+        return re.sub(
+            r'\\controlid\{([A-Z0-9-]+)\}\{([a-z0-9-]+)\}',
+            r'\n::control-id{control="\1" objective="\2"}\n::\n',
+            content,
+        )
 
     def _convert_callouts(self, content: str) -> str:
         """Convert LaTeX callout environments to Markdown components."""

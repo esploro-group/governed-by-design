@@ -85,6 +85,12 @@ Each book names open-source tools that help implement its controls, in Tooling b
 
 If you edit `tools.yml` in a pull request, run `make tools` to regenerate the appendices and `make check` to validate the file and the Tooling boxes. Esploro Group, which publishes the series, also publishes some of the tools listed; `scripts/tools.py` checks that they are marked and are never listed without an alternative.
 
+### Control ids
+
+The controls a chapter specifies (Chapter 9 of *Governance & Risk* so far) each carry a stable id, such as `GBD-GOV9-TXN-LIMITS`, set with `\controlid{<id>}{<objective>}` straight after the control's `\subsection` heading. The second argument is the control objective from `tools.yml`. [`controls/uk.yml`](controls/uk.yml) and the web reader's Controls page are generated from these markers: never edit them by hand. After changing a control section, run `make controls` and commit the result; `make check` fails if the catalogue and the book drift.
+
+An id never changes once published. Rename or reword the section freely and keep its id. If a control is split, keep the id on the part that keeps its meaning and give the new part a new id. If a control is removed, `make controls` moves its id to `retired:`, and it cannot be reused.
+
 ### New case studies
 
 Each book has worked case studies (a payment agent and a KYC agent in the UK volume). New ones are welcome where they show something the existing ones do not: a different product, a different failure, a different regulatory angle.

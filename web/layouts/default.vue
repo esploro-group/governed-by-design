@@ -112,6 +112,7 @@ watch(() => route.path, () => { mobileMenuOpen.value = false })
             <ul class="space-y-2 text-sm">
               <li><NuxtLink to="/series" class="hover:text-white">Series and volumes</NuxtLink></li>
               <li><NuxtLink to="/tools" class="hover:text-white">Tools</NuxtLink></li>
+              <li><NuxtLink to="/controls" class="hover:text-white">Controls</NuxtLink></li>
               <li><NuxtLink to="/contribute" class="hover:text-white">Contribute</NuxtLink></li>
               <li><NuxtLink to="/credits" class="hover:text-white">Credits</NuxtLink></li>
               <li><NuxtLink to="/glossary" class="hover:text-white">Glossary</NuxtLink></li>
