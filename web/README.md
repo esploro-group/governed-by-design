@@ -43,6 +43,7 @@ fails to prerender.
 | Credits page | `../contributors.yml` and the ledger | `../scripts/credits.py` | Yes (`data/contributors.json`, do not edit) |
 | Series page | `../series.yml` | copied by hand | Yes (`data/series.json`) |
 | End-of-chapter exercises and the per-book exercises pages | `../exercises/<book>/*.yml` | `../scripts/exercises.py` (`make exercises`) | Yes (`data/exercises.json`, do not edit) |
+| Control ids on chapter pages and the Controls page | `\controlid` markers in `../latex/<book>/chapters/*.tex` | `../scripts/controls.py` (`make controls`) | Yes (`data/controls.json`, do not edit) |
 | Questions and worksheets | `data/quizzes/*.ts` | hand-written | Yes |
 | Glossary | `pages/glossary.vue` | hand-written | Yes |
 

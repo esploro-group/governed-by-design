@@ -53,7 +53,7 @@ export default defineNuxtConfig({
     prerender: {
       crawlLinks: true,
       routes: [
-        '/', '/series', '/contribute', '/credits', '/glossary', '/search',
+        '/', '/series', '/controls', '/contribute', '/credits', '/glossary', '/search',
         '/governance/exercises', '/architecture/exercises', '/implementation/exercises',
       ],
     },

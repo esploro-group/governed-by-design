@@ -44,6 +44,13 @@ jobs:
             exit 1
           fi
 
+      - name: Check the control catalogue against the book
+        run: |
+          if ! python3 scripts/controls.py --check; then
+            echo "::error::A control id is invalid, or controls/uk.yml or web/data/controls.json is out of step with the \\controlid markers in the chapters. Fix the errors above, run 'make controls' and commit the result."
+            exit 1
+          fi
+
       - name: Validate exercises, check the generated Exercises sections, Answers appendices and web JSON
         run: |
           if ! python3 scripts/exercises.py --check; then
